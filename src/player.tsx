@@ -1,13 +1,14 @@
+import { MockDebrief } from './progress';
 import { useEffect, useRef, useState } from 'react';
 import { Bookmark, ChevronLeft, ChevronRight, Clock3, Flag, Lightbulb } from 'lucide-react';
-import { api, displayTitle, safeUrl, subjectShort, type Session, type Count, type Practice } from './types';
+import { api, displayTitle, safeUrl, subjectShort, type Session, type Dash, type Count, type Practice } from './types';
 import { Section, Stats } from './ui';
 
 export function Breakdown({groups}:{groups:Record<string,Count>}) {
   if(!Object.keys(groups).length) return null;
   return <div className="table-wrap"><table><thead><tr><th scope="col">Area</th><th scope="col">Raw score</th><th scope="col">Accuracy</th><th scope="col">Time</th></tr></thead><tbody>{Object.entries(groups).map(([key,v])=><tr key={key}><td>{key.includes('|')?key.split('|')[1]:subjectShort[key as keyof typeof subjectShort]??key}</td><td>{v.score} / {v.total*3}</td><td>{v.correct+v.incorrect?Math.round(v.correct/(v.correct+v.incorrect)*100)+'%':'—'}</td><td>{v.seconds} s</td></tr>)}</tbody></table></div>;
 }
-export function Player({session,onSession,exit,onMentor,practice}:{session:Session;onSession:(s:Session)=>void;exit:()=>void;onMentor:(id:string,index:number)=>void;practice:(settings:Partial<Practice>)=>void}) {
+export function Player({data,session,onSession,exit,onMentor,practice}:{data:Dash;session:Session;onSession:(s:Session)=>void;exit:()=>void;onMentor:(id:string,index:number)=>void;practice:(settings:Partial<Practice>)=>void}) {
   const [busy,setBusy]=useState(false), [error,setError]=useState(''), [hint,setHint]=useState(false), [confirm,setConfirm]=useState(false), [report,setReport]=useState(false), [reportMessage,setReportMessage]=useState(''), [sent,setSent]=useState(false);
   const [review,setReview]=useState(0);
   const dialog=useRef<HTMLDialogElement>(null);
@@ -17,6 +18,33 @@ export function Player({session,onSession,exit,onMentor,practice}:{session:Sessi
   if(offset.current.id!==session.id) offset.current={id:session.id,value:session.serverNow-Date.now()};
   const gate=useRef(false);
   const position=session.finished!==null?review:session.position, q=session.questions[position];
+  useEffect(()=>{
+    if(session.finished!==null)return;
+    let lastInput=Date.now(), active=false;
+    const report=(visible:boolean)=>{
+      active=visible;
+      // Keep the final pause deliverable during navigation or tab close.
+      void fetch('/api/activity',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({id:session.id,index:position,visible}),keepalive:true}).catch(()=>{});
+    };
+    const touch=()=>{lastInput=Date.now();if(!active&&!document.hidden)report(true);};
+    const visibility=()=>{if(document.hidden)report(false);else touch();};
+    const pause=()=>report(false);
+    visibility();
+    const timer=window.setInterval(()=>{
+      if(!document.hidden&&Date.now()-lastInput<60000)report(true);
+      else if(active)report(false);
+    },20000);
+    const events=['keydown','pointerdown','pointermove','scroll'];
+    events.forEach(event=>window.addEventListener(event,touch,{passive:true}));
+    document.addEventListener('visibilitychange',visibility);
+    window.addEventListener('pagehide',pause);
+    return ()=>{
+      clearInterval(timer);events.forEach(event=>window.removeEventListener(event,touch));
+      document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pause);
+      if(active)pause();
+    };
+  },[session.id,session.finished,position]);
   const remaining=session.deadline===null?null:Math.max(0,Math.ceil((session.deadline-time-offset.current.value)/1000));
   async function act(kind:string,value?:boolean|number|null,index=position) {
     if(gate.current)return;
@@ -49,6 +77,8 @@ export function Player({session,onSession,exit,onMentor,practice}:{session:Sessi
     <Section title={done?'Session results':displayTitle(session.title)} desc={done?displayTitle(session.title)+' · Raw AFCAT scoring':session.mode==='mock'?'Full-length AFCAT practice exam':'Syllabus-aligned practice'}>
       <button className="secondary" disabled={busy} onClick={async()=>{if(done){exit();return;}try{await api('answer',{id:session.id,index:position,kind:'pause'});exit();}catch(err){setError((err as Error).message);}}}>{done?'Dashboard':'Save and exit'}</button>
     </Section>
+    {session.mode==='mock'&&session.result&&<MockDebrief data={data} result={session.result} practice={practice}/>}
+    {session.mode==='diagnostic'&&session.result&&<div className="card panel">{session.result.blank===session.result.total?<p>Answer at least one diagnostic question to create a baseline. <a href="#curriculum">Return to My Curriculum</a></p>:<a href="#curriculum">Open your first-week plan</a>}</div>}
     {session.result&&<><Stats stats={session.result}/><div className="card panel result-breakdown"><details open><summary>Subject breakdown</summary><Breakdown groups={session.result.groups.subject}/></details><details><summary>Topic breakdown</summary><Breakdown groups={session.result.groups.topic}/></details><details><summary>Difficulty breakdown</summary><Breakdown groups={session.result.groups.difficulty}/></details></div></>}
     {error&&<p role="alert" className="error">{error}</p>}
     {remaining!==null&&!done&&<div className={'timer '+(remaining<=60?'urgent':'')}><Clock3 size={18}/><strong>{Math.floor(remaining/60)}:{String(remaining%60).padStart(2,'0')}</strong><span>remaining</span>{remaining===0&&error&&<button onClick={()=>act('submit')}>Retry submission</button>}</div>}

@@ -20,6 +20,8 @@ Copy `.env.example` to `.env` to change settings. When `AFCAT_ADMIN_PASSWORD` is
 ## What works
 
 - Dashboard with actual attempts, accuracy, subject performance, streaks, recent mocks, topic recommendations and daily plans.
+- A 20-question diagnostic draws five exam-style questions per subject. The latest completed baseline drives seven topic drills in My Curriculum. Completed mocks compare the raw score with the target in Profile.
+- The mistake notebook shows the submitted answer, keyed answer, explanation and next recall. Save a private note and reason, then retry questions with that reason. Analytics pages through completed and unfinished sessions independently. Study time uses visible player activity and caps an unconfirmed interval at one minute. Mock deadlines continue during breaks.
 - Practice by subject, topic, subtopic, difficulty, pattern, and answer history. Expanded practice packs cover all four subjects. Use Mix patterns to spread a set across topics and question families, or select a specific pattern for focused repetition. Options are shuffled and explanations reference source material.
 - A 100-question mock with the official 120-minute countdown and +3/−1/0 raw marking. The versioned practice split starts at 30 General Awareness, 25 English, 20 Numerical and 25 Reasoning. The notification specifies the overall format and gives no fixed subject split. On-screen and server checks enforce the deadline. Each attempt pins the question versions and shuffled options.
 - Results with raw scores, accuracy, attempt rate, measured response time, score history and review by subject, topic and difficulty. Missed answers schedule recall after one day. Successful recalls advance through three, seven, fourteen and thirty days.
@@ -45,6 +47,8 @@ The curriculum maps topics and objectives to the current syllabus. Preparation p
 ## Practice bank design
 
 The full subject counts are queried from published question records. The shipped bank contains 17,083 items, with 4,381 General Awareness, 4,470 English, 4,155 Numerical Ability, and 4,077 Reasoning and Military Aptitude questions. Versions of a template count as separate questions when they have distinct prompts and require the learner to work with new inputs. The packs carry a pattern tag so students can practise that method deliberately. The bank includes direct knowledge checks, reverse retrieval, comparison and error correction for General Awareness, original vocabulary and grammar exercises for English, parameterised numerical problems with worked solutions, and verbal and visual reasoning scenarios.
+
+A December 2026 audit of the seed found 15,547 mock-eligible items across 56 exam-aligned topics. The 4,337 generated General Awareness prompts use 934 distinct lead facts. Personalities covers 12 lead facts and Current Affairs covers 38. All 79 English Analogies items are labeled Medium. The next content priority is newly sourced events, personalities and independently authored analogy sets at varied difficulty. The inventory measures available material. Learner repeat exposure and outcomes would add evidence for subsequent expansion.
 
 The original model documents inform practice formats. Historical paper text stays with its sources unless verified publication permission is recorded. The bank makes no frequency or prediction claim about past or upcoming AFCAT papers.
 
@@ -73,7 +77,7 @@ The editor can import up to 500 items and 5 MB per API request. JSON is an array
 
 The six supported source classifications are `OFFICIAL_PREVIOUS_YEAR`, `OFFICIAL_MODEL`, `LICENSED_PREVIOUS_YEAR`, `MEMORY_BASED_RECONSTRUCTION`, `ORIGINAL_AFCAT_STYLE`, and `TREND_INFORMED_PRACTICE`. Historical imports require `year`, `cycle` and a documented `permission` entry. For a historical paper use the same canonical source reference across its rows, and supply `number` for order. Models also require permission. Use `reviewBy` to automatically retire time-sensitive questions from eligible pools and `verifiedOn` to record the most recent check.
 
-Move drafts through **validated → review → verified → published**. A verification rationale is mandatory. A rejected question can be returned to draft. Editing creates an unpublished draft version, with older versions retained by existing sessions. Normalized duplicate prompts are rejected. The Similar action gives a lexical comparison within the topic for editorial triage. The local arithmetic generator creates drafts in three objectives. Broad automated generation, semantic embeddings, a licensed acquisition feed, and measurement of historical frequency remain future work.
+Move drafts through **validated → review → verified → published**. A verification rationale is mandatory. A rejected question can be returned to draft. Editing a published question creates a draft while the approved revision remains eligible for practice. Editors can withdraw the live revision immediately. Approval switches new sessions to the replacement. Existing sessions keep their original revision. Normalized duplicate prompts are rejected. The Similar action gives a lexical comparison within the topic for editorial triage. The local arithmetic generator creates drafts in three objectives. Broad automated generation, semantic embeddings, a licensed acquisition feed, and measurement of historical frequency remain future work.
 
 ## Verify and deploy
 
@@ -87,7 +91,7 @@ npm start
 
 Optional Chromium flow tests use Python Playwright. Install the `playwright` Python package and run `playwright install chromium`. With the application running, run `python3 tests/browser.py`. Browser and server must use the same origin. Tests use a new student account and write sample progress, so run against a test database.
 
-Run production with a persistent local volume and an HTTPS reverse proxy. Set `APP_ORIGIN` to the exact public origin, including its scheme, and only forward traffic for that host. Cookies are marked Secure under an HTTPS origin. The Dockerfile builds a single Node service.
+Run production with a persistent local volume and an HTTPS reverse proxy. Set `APP_ORIGIN` to the exact public origin, including its scheme, and only forward traffic for that host. Cookies are marked Secure under an HTTPS origin. The Dockerfile builds a single Node service that serves browser files from `dist/client`. The Sites Worker bundle is built separately at `dist/server/index.js`.
 
 ```sh
 docker build -t afcat-command-center .

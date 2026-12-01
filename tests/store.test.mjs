@@ -239,3 +239,20 @@ test('expanded packs preserve existing attempts, cover all topics, and seed each
   assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM content_packs').get().n,8);
   sqlite.close();
 });
+
+test('diagnostic, active time, notebook and retained publication',async t=>{
+  const {use,editor,advance}=fixture(t);
+  const {checkStudyWorkflows}=await import('./study-workflows.mjs');
+  await checkStudyWorkflows({call:use,editor:editor(),advance});
+});
+
+test('filter session history before pagination and keep older completed work discoverable',t=>{
+  const {use,advance}=fixture(t);
+  const mock=use('start',{mode:'mock'});
+  use('answer',{id:mock.id,kind:'submit'});
+  for(let i=0;i<51;i++){advance(100);use('start',{count:1});}
+  assert.equal(use('history',{kind:'completed'}).rows[0].id,mock.id);
+  assert.equal(use('history',{kind:'mock'}).rows[0].id,mock.id);
+  assert.equal(use('history',{kind:'unfinished',page:2}).rows.length,11);
+  assert.equal(use('dashboard').recentCompleted[0].id,mock.id);
+});

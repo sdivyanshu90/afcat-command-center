@@ -1,3 +1,4 @@
+import { Notebook } from './progress';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Activity, BookOpen, Bookmark, CalendarDays, CircleHelp, ClipboardCheck, Eclipse, Globe2, GraduationCap, LayoutDashboard, LibraryBig, Menu, Plane, RotateCcw, Settings2, Shield, Sparkles, Target, UserRound, X, Zap } from 'lucide-react';
@@ -39,13 +40,13 @@ function App() {
   const navigate=(next:string)=>{if(next==='practice'){practice({});return;}if(next==='mentor')setMentor(undefined);go(next);};
   function page() {
     if(!data) return error?<div className="card panel"><p className="error" role="alert">{error}</p><button className="primary" onClick={()=>{setError('');void refresh().catch(e=>setError(e.message));}}>Retry</button></div>:<p role="status">Loading your study workspace…</p>;
-    if(sessionId) return sessionError?<p className="error" role="alert">{sessionError}</p>:session?.id===sessionId?<Player key={sessionId} session={session} practice={practice} onSession={s=>{setSession(s);if(s.finished!==null)void refresh().catch(e=>setError(e.message));}} exit={()=>{go('dashboard');void refresh().catch(e=>setError(e.message));}} onMentor={(id,index)=>{setMentor({id,index});go('mentor');}}/>:<p role="status">Restoring your session…</p>;
+    if(sessionId) return sessionError?<p className="error" role="alert">{sessionError}</p>:session?.id===sessionId?<Player data={data} key={sessionId} session={session} practice={practice} onSession={s=>{setSession(s);if(s.finished!==null)void refresh().catch(e=>setError(e.message));}} exit={()=>{go('dashboard');void refresh().catch(e=>setError(e.message));}} onMentor={(id,index)=>{setMentor({id,index});go('mentor');}}/>:<p role="status">Restoring your session…</p>;
     switch(path){
-      case 'curriculum':return <Curriculum data={data} practice={practice} go={go} task={async(id,done)=>{if(!data.account)await api('guest');await api('task',{id,done});await refresh();}}/>;
+      case 'curriculum':return <Curriculum diagnostic={()=>start({...defaultPractice,mode:'diagnostic'})} open={open} data={data} practice={practice} go={go} task={async(id,done)=>{if(!data.account)await api('guest');await api('task',{id,done});await refresh();}}/>;
       case 'practice':return <PracticePage key={'practice'+variant} data={data} initial={selection} start={start} back={()=>go('mistakes')}/>;
       case 'examstyle':return <PracticePage key={path} kind={path} data={data} initial={{mode:'examstyle'}} start={start} back={()=>go('mistakes')}/>;
       case 'defence':return <PracticePage key={path} kind={path} data={data} initial={{subject:'ga',topic:'Defence',count:5}} start={start} back={()=>go('mistakes')}/>;
-      case 'mistakes':return <PracticePage key={path} kind={path} data={data} initial={{filter:'incorrect',count:1}} start={start} back={()=>go('mistakes')}/>;
+      case 'mistakes':return <><PracticePage key={path} kind={path} data={data} initial={{filter:'incorrect',count:1}} start={start} back={()=>go('mistakes')}/><Notebook signedIn={!!data.account} practice={practice}/></>;
       case 'bookmarks':return <PracticePage key={path} kind={path} data={data} initial={{filter:'bookmarked',count:1}} start={start} back={()=>go('mistakes')}/>;
       case 'revision':return <PracticePage key={path} kind={path} data={data} initial={{mode:'revision',count:Math.max(1,Math.min(10,data.due))}} start={start} back={()=>go('mistakes')}/>;
       case 'papers':return <Papers data={data} practice={()=>go('examstyle')} start={options=>start({...defaultPractice,...options})}/>;

@@ -14,7 +14,7 @@ const store=createStore(process.env.AFCAT_DB || 'var/afcat.sqlite',{
   adminPassword:process.env.AFCAT_ADMIN_PASSWORD,aiKey:process.env.OPENAI_API_KEY,aiModel:process.env.OPENAI_MODEL
 });
 const vite=dev?await (await import('vite')).createServer({server:{middlewareMode:true,hmr:false},appType:'spa'}):null;
-const root=resolve('dist');
+const root=resolve('dist/client');
 const mimes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.ico':'image/x-icon'};
 function send(res,status,payload) {
   res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});

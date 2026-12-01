@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import worker from '../dist/server/index.js';
 import { createWorkerStore } from '../sites-runtime/store.mjs';
 
 function d1Fixture(){
   const sql=new DatabaseSync(':memory:');
   sql.exec('PRAGMA foreign_keys=ON');
-  for(const migration of ['0000_core','0001_catalog_guard']) sql.exec(readFileSync(new URL('../drizzle/'+migration+'.sql',import.meta.url),'utf8'));
+  for(const migration of ['0000_core','0001_catalog_guard','0002_study']) sql.exec(readFileSync(new URL('../drizzle/'+migration+'.sql',import.meta.url),'utf8'));
   const d1={
     withSession(){return this;},
     prepare(query){
@@ -30,6 +30,12 @@ const origin='https://afcat.test';
 function request(action,payload={},token='',requestOrigin=origin){
   return new Request(origin+'/api/'+action,{method:'POST',headers:{Origin:requestOrigin,'Content-Type':'application/json',Cookie:'afcat_sid='+token},body:JSON.stringify(payload)});
 }
+
+test('Node public output contains only the browser entry point and assets',()=>{
+  const root=new URL('../dist/client/',import.meta.url);
+  assert.deepEqual(readdirSync(root).sort(),['assets','flight.png','index.html']);
+  for(const asset of readdirSync(new URL('assets/',root)))assert.match(asset,/^index-[\w-]+\.(js|css)$/);
+});
 
 test('Worker boots a fresh database, loads all practice packs and preserves assessment invariants',async t=>{
   const {sql,d1}=d1Fixture();
@@ -88,6 +94,13 @@ test('Worker boots a fresh database, loads all practice packs and preserves asse
   }))},admin);
   assert.equal(imported.imported,500);
   assert.equal((await adminStore().api('inventory',{state:'draft'},admin)).count,500);
+  const {checkStudyWorkflows}=await import('./study-workflows.mjs');
+  const student=(await store().api('guest')).cookie;
+  await checkStudyWorkflows({
+    call:(action,body)=>store().api(action,body,student),
+    editor:(action,body)=>adminStore().api(action,body,admin),
+    advance:ms=>{time+=ms;}
+  });
 });
 
 test('Sites catalogue upgrade keeps the deployed chunks and in-progress attempts', {

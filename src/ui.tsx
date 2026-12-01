@@ -18,14 +18,14 @@ export function Stats({stats}:{stats:Count}) {
 }
 export function Dashboard({data:d,go,practice,open}:{data:Dash;go:(route:string)=>void;practice:(settings:Partial<Practice>)=>void;open:(id:string)=>void}) {
   const attempts=d.totals.correct+d.totals.incorrect;
-  const resume=d.history.find(s=>s.finished===null);
+  const resume=d.resume;
   const subjectsCount=d.inventory.reduce((counts,row)=>({...counts,[row.subject]:(counts[row.subject]??0)+row.count}),{} as Partial<Record<Subject,number>>);
   const syllabus=ids.reduce((n,id)=>n+d.taxonomy[id].filter(t=>t[3]!=='supporting').length,0);
   const percent=attempts?Math.round(d.totals.correct/attempts*100):null;
   return <>
     <div className="welcome"><div><p className="eyebrow">YOUR PREPARATION OVERVIEW</p><h1>Welcome back, {d.profile.name}.</h1><p>Build the knowledge and confidence to take on AFCAT.</p></div><div className="cycle"><span/> {d.blueprint.label}</div></div>
     <div className="hero">
-      <div className="hero-content"><div className="hero-tag"><Target size={15}/> TARGET EXAM</div><h2>Prepare with Precision.<br/>Aim Higher.</h2><p>AFCAT 01/2027 <i/> 31 January 2027</p><button className="primary hero-button" onClick={()=>resume?open(resume.id):go('practice')}>{resume?'Resume session':'Start practice'}</button></div>
+      <div className="hero-content"><div className="hero-tag"><Target size={15}/> TARGET EXAM</div><h2>Prepare with Precision.<br/>Aim Higher.</h2><p>AFCAT 01/2027 <i/> 31 January 2027</p><button className="primary hero-button" onClick={()=>resume?open(resume):go('practice')}>{resume?'Resume session':'Start practice'}</button></div>
       <div className="countdown"><Clock3 size={17}/><div><strong>{d.days}</strong><span>DAYS TO EXAM</span></div></div>
     </div>
     <div className="metric-grid">

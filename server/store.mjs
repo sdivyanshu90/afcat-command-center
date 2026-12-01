@@ -1,3 +1,4 @@
+import { activitySchema, activitySql, annotation, historyQuery, historyRow, notebookQuery, pageResult, reasonFilter, retainedPromptsSql } from '../shared/study.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import { readFileSync, mkdirSync } from 'node:fs';
@@ -62,7 +63,7 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
   if(filename!==':memory:') mkdirSync(dirname(filename),{recursive:true,mode:0o700});
   const db=new DatabaseSync(filename);
   db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;');
-  for(const migration of ['001','002']) db.exec(readFileSync(new URL('../migrations/'+migration+'.sql',import.meta.url),'utf8'));
+  for(const migration of ['001','002','003']) db.exec(readFileSync(new URL('../migrations/'+migration+'.sql',import.meta.url),'utf8'));
   const get=(sql,...args)=>db.prepare(sql).get(...args);
   const all=(sql,...args)=>db.prepare(sql).all(...args);
   const run=(sql,...args)=>db.prepare(sql).run(...args);
@@ -77,6 +78,7 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
     const payload={...q,id,version,objective:q.objective ?? taxonomy[q.subject].find(([name])=>name===q.topic)[1],style:q.style ?? 'Single-answer MCQ'};
     const hash=digest(normalize(q.prompt));
     if(get('SELECT id FROM questions WHERE fingerprint=? AND id<>?',hash,id)) fail(409,'A question with this prompt already exists.');
+    if(all(retainedPromptsSql).some(row=>row.id!==id && normalize(row.prompt)===normalize(q.prompt))) fail(409,'A question with this prompt already exists.');
     run('INSERT INTO questions VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET fingerprint=excluded.fingerprint, version=excluded.version,state=excluded.state,subject=excluded.subject,topic=excluded.topic,subtopic=excluded.subtopic,difficulty=excluded.difficulty,classification=excluded.classification,body=excluded.body,changed=excluded.changed',id,hash,version,state,q.subject,q.topic,q.subtopic,q.difficulty,q.classification,encode(payload),clock());
     run('INSERT INTO question_versions VALUES(?,?,?,?)',id,version,encode(payload),clock());
     audit(actor,id,version===1?'create':'edit',state);
@@ -165,7 +167,7 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
     return {...q,options:order.map(i=>q.options[i]),answer:order.indexOf(q.answer)};
   };
   function closeVisit(row,now) {
-    run('UPDATE session_items SET seconds=seconds+MAX(0,MIN(?,?)-started_view)/1000,started_view=NULL WHERE session_id=? AND started_view IS NOT NULL',now,row.deadline??now,row.id);
+    run('UPDATE session_items SET seconds=seconds+MAX(0,MIN(60000,MIN(?,?)-started_view))/1000,started_view=NULL WHERE session_id=? AND started_view IS NOT NULL',now,row.deadline??now,row.id);
   }
   function finish(row,now) {
     if(row.finished!==null) return;
@@ -217,7 +219,7 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
     return {id:row.id,mode:row.mode,title:row.title,deadline:row.deadline,serverNow:clock(),finished:row.finished,position:row.position,result:row.result?decode(row.result):null,
       questions:items(row.id).map(item=>({...projectQuestion(orderedQuestion(item),row.finished!==null || (row.mode==='learn' && Boolean(item.locked)),row.mode==='learn'),selected:item.selected,marked:!!item.marked,visited:!!item.visited,locked:!!item.locked,bookmarked:book.has(item.question_id)}))};
   }
-  const selection=z.object({family:z.string().max(100).default(''),mode:z.enum(['learn','timed','mock','examstyle','revision','daily']).default('learn'),subject:z.enum(['','ga','en','num','rea']).default(''),topic:z.string().max(200).default(''),subtopic:z.string().max(200).default(''),difficulty:z.enum(['','Easy','Medium','Hard']).default(''),filter:z.enum(['all','new','attempted','incorrect','bookmarked','due']).default('all'),count:z.number().int().min(1).max(100).default(10),challenge:z.enum(['Daily 10 GK','Daily defence quiz','Daily English vocabulary','Weekly mixed challenge','Weekend revision']).optional(),paper:z.object({year:z.number().int(),cycle:z.enum(['01','02']),classification:z.enum(classifications),source:short}).optional()});
+  const selection=z.object({reason:reasonFilter,family:z.string().max(100).default(''),mode:z.enum(['learn','timed','mock','examstyle','revision','daily','diagnostic']).default('learn'),subject:z.enum(['','ga','en','num','rea']).default(''),topic:z.string().max(200).default(''),subtopic:z.string().max(200).default(''),difficulty:z.enum(['','Easy','Medium','Hard']).default(''),filter:z.enum(['all','new','attempted','incorrect','bookmarked','due']).default('all'),count:z.number().int().min(1).max(100).default(10),challenge:z.enum(['Daily 10 GK','Daily defence quiz','Daily English vocabulary','Weekly mixed challenge','Weekend revision']).optional(),paper:z.object({year:z.number().int(),cycle:z.enum(['01','02']),classification:z.enum(classifications),source:short}).optional()});
   function candidates(user,settings) {
     let where="q.state='published' AND (json_extract(q.body,'$.reviewBy') IS NULL OR json_extract(q.body,'$.reviewBy')>=?)";
     const args=[dateKey(clock())];
@@ -230,6 +232,10 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
       args.push(year,cycle,classification,source);
     }
     const filter=settings.mode==='revision'?'due':settings.filter;
+    if(settings.reason){
+      where+=' AND EXISTS(SELECT 1 FROM mistake_notes n WHERE n.user_id=? AND n.question_id=q.id AND n.reason=?)';
+      args.push(user?.id??'',settings.reason);
+    }
     if(filter==='bookmarked') {where+=' AND EXISTS(SELECT 1 FROM bookmarks b WHERE b.user_id=? AND b.question_id=q.id)';args.push(user?.id??'');}
     if(filter==='due') {where+=' AND EXISTS(SELECT 1 FROM revision r WHERE r.user_id=? AND r.question_id=q.id AND r.due<=?)';args.push(user?.id??'',clock());}
     if(['new','attempted','incorrect'].includes(filter)){
@@ -256,7 +262,7 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
     const choose=(s,count)=>{
       const {where,args}=candidates(user,s);
       const rows=s.paper
-        ?all("SELECT q.id,q.version FROM questions q WHERE "+where+" ORDER BY COALESCE(json_extract(q.body,'$.number'),999999),q.id LIMIT ?",...args,count)
+        ?all("SELECT q.id,q.version FROM published_questions q WHERE "+where+" ORDER BY COALESCE(json_extract(q.body,'$.number'),999999),q.id LIMIT ?",...args,count)
         :all(`WITH eligible AS MATERIALIZED (
             SELECT q.id,q.version,q.subject,q.topic,
               COALESCE(json_extract(q.body,'$.family'),q.id) AS family,
@@ -264,7 +270,7 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
               ${s.filter==='all'||s.mode==='mock'?`EXISTS(SELECT 1 FROM session_items i JOIN sessions history ON history.id=i.session_id
                 WHERE i.question_id=q.id AND history.user_id=? AND i.selected IS NOT NULL)`:'0'} AS seen,
               RANDOM() AS draw
-            FROM questions q WHERE ${where}
+            FROM published_questions q WHERE ${where}
           ), by_variant AS (
             SELECT *,ROW_NUMBER() OVER(PARTITION BY subject,topic,variant_group ORDER BY seen,draw) AS variant_turn FROM eligible
           ), by_family AS (
@@ -278,11 +284,13 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
       return rows;
     };
     const mock=settings.mode==='mock';
-    const rows=mock?shuffle(Object.entries(b.split).flatMap(([subject,count])=>choose({mode:'mock',subject,filter:'all'},count))):choose(settings,settings.count);
+    const diagnostic=settings.mode==='diagnostic';
+    const split=diagnostic?{ga:5,en:5,num:5,rea:5}:b.split;
+    const rows=(mock||diagnostic)?shuffle(Object.entries(split).flatMap(([subject,count])=>choose({mode:'mock',subject,filter:'all'},count))):choose(settings,settings.count);
     const id=randomUUID();
     const deadline=mock?now+b.duration*60_000:settings.mode==='timed'?now+Math.ceil(rows.length*b.duration/b.count)*60_000:null;
-    const mode=['mock','timed'].includes(settings.mode)?settings.mode:'learn';
-    const title=settings.family?'Pattern drill · '+settings.family:settings.challenge?'challenge:'+settings.challenge+':'+challengeDate():mock?'AFCAT 01/2027 Full Mock':settings.mode==='revision'?'Spaced Revision':settings.topic || (settings.subject?subjects[settings.subject]:'Mixed Practice');
+    const mode=['mock','timed','diagnostic'].includes(settings.mode)?settings.mode:'learn';
+    const title=diagnostic?'Four-subject diagnostic':settings.family?'Pattern drill · '+settings.family:settings.challenge?'challenge:'+settings.challenge+':'+challengeDate():mock?'AFCAT 01/2027 Full Mock':settings.mode==='revision'?'Spaced Revision':settings.topic || (settings.subject?subjects[settings.subject]:'Mixed Practice');
     run('INSERT INTO sessions(id,user_id,mode,title,blueprint,started,deadline) VALUES(?,?,?,?,?,?,?)',id,user.id,mode,title,mock?b.version:null,now,deadline);
     rows.forEach((q,i)=>run('INSERT INTO session_items(session_id,position,question_id,question_version,option_order,visited,started_view) VALUES(?,?,?,?,?,?,?)',id,i,q.id,q.version,encode(shuffle([0,1,2,3])),i===0?1:0,i===0?now:null));
     return readSession(user,sessionRow(user,id));
@@ -311,7 +319,7 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
   }
   function dashboard(user) {
     const profile=user?decode(user.profile):defaults;
-    const sessions=user?all('SELECT * FROM sessions WHERE user_id=? ORDER BY started DESC',user.id):[];
+    const sessions=user?all('SELECT * FROM sessions WHERE user_id=? ORDER BY started DESC,rowid DESC',user.id):[];
     const completed=sessions.filter(s=>s.finished!==null);
     const totals={correct:0,incorrect:0,seconds:0};
     const mastery={}, patternMastery={};
@@ -341,9 +349,9 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
     const studied=new Set(completed.filter(s=>{const r=decode(s.result);return r.correct+r.incorrect>0;}).map(s=>dateKey(s.finished)));
     let streak=0,when=clock()-(studied.has(dateKey(clock()))?0:day);
     while(studied.has(dateKey(when))){streak++;when-=day;}
-    const inventory=all("SELECT subject,topic,subtopic,difficulty,COUNT(*) AS count FROM questions WHERE state='published' AND (json_extract(body,'$.reviewBy') IS NULL OR json_extract(body,'$.reviewBy')>=?) GROUP BY subject,topic,subtopic,difficulty",dateKey(clock()));
+    const inventory=all("SELECT subject,topic,subtopic,difficulty,COUNT(*) AS count FROM published_questions WHERE state='published' AND (json_extract(body,'$.reviewBy') IS NULL OR json_extract(body,'$.reviewBy')>=?) GROUP BY subject,topic,subtopic,difficulty",dateKey(clock()));
     const count=inventory.reduce((sum,q)=>sum+q.count,0);
-    const due=user?get("SELECT COUNT(*) AS count FROM revision r JOIN questions q ON q.id=r.question_id WHERE r.user_id=? AND r.due<=? AND q.state='published' AND (json_extract(q.body,'$.reviewBy') IS NULL OR json_extract(q.body,'$.reviewBy')>=?)",user.id,clock(),dateKey(clock())).count:0;
+    const due=user?get("SELECT COUNT(*) AS count FROM revision r JOIN published_questions q ON q.id=r.question_id WHERE r.user_id=? AND r.due<=? AND q.state='published' AND (json_extract(q.body,'$.reviewBy') IS NULL OR json_extract(q.body,'$.reviewBy')>=?)",user.id,clock(),dateKey(clock())).count:0;
     const b=blueprint(), days=Math.max(0,Math.ceil((Date.parse(b.date+'T00:00:00+05:30')-clock())/day));
     const stageIndex=days<=7?5:days<=20?4:weakest.some(t=>t.attempts>=3&&t.accuracy<60)?3:profile.level==='Advanced'?2:profile.level==='Intermediate'||topics.length>=5?1:0;
     const syllabus=taxonomy[profile.priority];
@@ -365,11 +373,15 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
       const objective=topic?taxonomy[subject].find(([name])=>name===topic)?.[1]:'';
       return {id,title,subject,topic,minutes,route,objective,questions:Math.min(available,Math.floor(minutes/2),studyTarget),done:completedTasks.has(id)};
     });
+    const baseline=completed.filter(s=>s.mode==='diagnostic' && decode(s.result).blank<decode(s.result).total).sort((a,b)=>b.finished-a.finished)[0];
+    const unfinished=sessions.find(s=>s.finished===null);
     const latest=completed.find(s=>s.mode==='mock');
     return {profile,account:user?{guest:user.email.endsWith('@guest.invalid'),role:user.role,email:user.email.endsWith('@guest.invalid')?'':user.email}:null,subjects,taxonomy,blueprint:b,days,count,inventory,due,streak,totals,topics,weakPatterns,weakest:weakest.slice(0,6),coverage:known.length,tasks,stages,stage:stages[stageIndex],latest:latest?{id:latest.id,score:decode(latest.result).score}:null,
-      history:sessions.slice(0,50).map(s=>({id:s.id,title:s.title,mode:s.mode,started:s.started,deadline:s.deadline,finished:s.finished,result:s.result?decode(s.result):null})),
+      resume:unfinished?unfinished.id:null,baseline:baseline?historyRow(baseline):null,
+      recentCompleted:completed.slice().sort((a,b)=>b.finished-a.finished).slice(0,10).map(historyRow),
+      history:sessions.slice(0,50).map(historyRow),
       historical:all(`SELECT json_extract(body,'$.source') AS source, json_extract(body,'$.year') AS year, json_extract(body,'$.cycle') AS cycle, classification, COUNT(*) AS count
-        FROM questions WHERE state='published' AND classification IN ('OFFICIAL_PREVIOUS_YEAR','LICENSED_PREVIOUS_YEAR','MEMORY_BASED_RECONSTRUCTION')
+        FROM published_questions WHERE state='published' AND classification IN ('OFFICIAL_PREVIOUS_YEAR','LICENSED_PREVIOUS_YEAR','MEMORY_BASED_RECONSTRUCTION')
         AND (json_extract(body,'$.reviewBy') IS NULL OR json_extract(body,'$.reviewBy')>=?) GROUP BY source,year,cycle,classification ORDER BY year DESC,cycle DESC`,dateKey(clock())),
       research:{...research,affairs:all('SELECT body FROM affairs').map(row=>decode(row.body))}};
   }
@@ -378,7 +390,7 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
     const {page,query,state}=z.object({page:z.number().int().min(0).max(5000).default(0),query:z.string().max(200).default(''),state:z.enum(['',...Object.keys(transitions)]).default('')}).parse(input);
     const like='%'+query+'%', args=[state,state,like,like,like];
     const where="WHERE (?='' OR state=?) AND (json_extract(body,'$.prompt') LIKE ? OR topic LIKE ? OR id LIKE ?)";
-    return {records:all('SELECT id,version,state,changed,body FROM questions '+where+' ORDER BY changed DESC,id LIMIT 30 OFFSET ?',...args,page*30).map(r=>({...decode(r.body),state:r.state,changed:r.changed})),
+    return {records:all('SELECT id,version,state,changed,body,(SELECT version FROM retained_publications r WHERE r.id=questions.id) AS retained FROM questions '+where+' ORDER BY changed DESC,id LIMIT 30 OFFSET ?',...args,page*30).map(r=>({...decode(r.body),state:r.state,changed:r.changed,retained:r.retained})),
       count:get('SELECT COUNT(*) AS n FROM questions '+where,...args).n,totals:all('SELECT state,subject,classification,topic,COUNT(*) AS count FROM questions GROUP BY state,subject,classification,topic'),
       jobs:all('SELECT * FROM jobs ORDER BY created DESC LIMIT 10').map(x=>({...x,summary:decode(x.summary)})),reports:all('SELECT * FROM reports WHERE resolved=0 ORDER BY created DESC LIMIT 100')};
   }
@@ -468,18 +480,33 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
       const counts=s=>{
         const {where,args}=candidates(user,s);
         return get(`SELECT COUNT(*) AS count,COUNT(DISTINCT json_array(q.subject,q.topic,COALESCE(json_extract(q.body,'$.family'),q.id))) AS patterns
-          FROM questions q WHERE ${where}`,...args);
+          FROM published_questions q WHERE ${where}`,...args);
       };
       if(action==='patterns') {
         const {where,args}=candidates(user,{...settings,family:''});
         return all(`SELECT json_extract(q.body,'$.family') AS family,COUNT(*) AS count
-          FROM questions q WHERE ${where} AND json_extract(q.body,'$.family') IS NOT NULL GROUP BY family ORDER BY family`,...args);
+          FROM published_questions q WHERE ${where} AND json_extract(q.body,'$.family') IS NOT NULL GROUP BY family ORDER BY family`,...args);
       }
       if(settings.mode==='mock') return {bySubject:Object.fromEntries(Object.keys(subjects).map(subject=>[subject,counts({...settings,subject}).count]))};
       return counts(settings);
     }
     if(!user) fail(401,'Start a guest session or sign in first.');
     limit('api:'+user.id,600,60_000);
+    if(action==='history') return pageResult(all(...historyQuery(input,user.id)),historyRow);
+    if(action==='notebook') return pageResult(all(...notebookQuery(input,user.id)));
+    if(action==='activity') {
+      const {id,index,visible}=activitySchema.parse(input), now=clock();
+      tx(()=>run(activitySql,now,Number(visible),now,id,index,user.id,now));
+      return {ok:true};
+    }
+    if(action==='annotate') {
+      const {questionId,reason,note}=annotation.parse(input);
+      return tx(()=>{
+        if(!(get('SELECT 1 FROM revision WHERE user_id=? AND question_id=?',user.id,questionId))) fail(404,'Mistake not found.');
+        run('INSERT INTO mistake_notes VALUES(?,?,?,?) ON CONFLICT(user_id,question_id) DO UPDATE SET reason=excluded.reason,note=excluded.note',user.id,questionId,reason,note);
+        return {ok:true};
+      });
+    }
     if(action==='mentor') return mentor(user,input);
     if(action==='profile') {
       const profile=profileSchema.parse(input);
@@ -508,6 +535,12 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
       });
     }
     if(user.role!=='admin') fail(403,'Editorial access required.');
+    if(action==='withdraw') return tx(()=>{
+      const {id,version}=z.object({id:short,version:z.number().int()}).parse(input);
+      if(!(get('SELECT 1 FROM retained_publications WHERE id=? AND version=?',id,version))) fail(409,'Publication changed. Reload the inventory.');
+      audit(user.id,id,'unpublished','Withdraw retained live version');
+      return {ok:true};
+    });
     if(action==='inventory') return adminInventory(input);
     if(action==='near') return related(input);
     if(action==='audit') return all('SELECT action,actor,notes,created FROM editorial_log WHERE entity=? ORDER BY id DESC LIMIT 50',short.parse(input.id));

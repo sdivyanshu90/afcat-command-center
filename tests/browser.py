@@ -41,6 +41,7 @@ with sync_playwright() as playwright:
     page.locator(".option").first.click()
     page.get_by_role("button", name="Submit answer", exact=True).click()
     expect(page.get_by_role("heading", name="Explanation")).to_be_visible()
+    wrong_option = page.locator(".option:not(.correct)").first.evaluate("el => el.childNodes[1].textContent")
     correct = page.locator(".option.correct").first.inner_text().startswith("A")
     page.get_by_role("button", name="Bookmark question").click()
     expect(page.get_by_role("button", name="Remove bookmark")).to_be_visible()
@@ -94,6 +95,39 @@ with sync_playwright() as playwright:
     expect(page.get_by_role("heading", name="Session results")).to_be_visible()
     expect(page.get_by_role("heading", name="Explanation")).to_be_visible()
     expect(page.get_by_text("99", exact=True).first).to_be_visible()
+
+    expect(page.get_by_role("heading", name="Mock debrief")).to_be_visible()
+    page.get_by_role("link", name="My Curriculum").click()
+    page.get_by_role("button", name="Start diagnostic").click()
+    expect(page.get_by_text("QUESTION 1 OF 20", exact=False)).to_be_visible()
+    page.locator(".option").first.click()
+    page.get_by_role("button", name="Submit session").click()
+    page.get_by_role("button", name="Confirm submission").click()
+    page.get_by_role("link", name="Open your first-week plan").click()
+    expect(page.get_by_role("heading", name="First-week plan")).to_be_visible()
+    expect(page.get_by_text(re.compile(r"^Day 7 ·"))).to_be_visible()
+
+    page.get_by_role("link", name="Bookmarks", exact=True).click()
+    page.get_by_role("button", name="Start session").click()
+    expect(page.get_by_text("QUESTION 1 OF 1 ·", exact=False)).to_be_visible()
+    wrong_index = page.locator(".option").evaluate_all(
+        "(options, text) => options.findIndex(el => el.childNodes[1].textContent === text)", wrong_option
+    )
+    assert wrong_index >= 0
+    page.locator(".option").nth(wrong_index).click()
+    page.get_by_role("button", name="Submit session").click()
+    page.get_by_role("button", name="Confirm submission").click()
+    expect(page.get_by_role("heading", name="Session results")).to_be_visible()
+    page.get_by_role("link", name="Mistake Notebook").click()
+    notebook = page.locator("section").filter(has=page.get_by_role("heading", name="Review missed answers"))
+    notebook.locator("summary").first.click()
+    notebook.get_by_label("Reason", exact=True).first.select_option("Time pressure")
+    notebook.get_by_label("My note").first.fill("Check the wording on the second pass.")
+    notebook.get_by_role("button", name="Save note").first.click()
+    expect(notebook.get_by_text("Note saved.")).to_be_visible()
+    notebook.get_by_label("Filter by reason").select_option("Time pressure")
+    notebook.get_by_role("button", name="Retry Time pressure").click()
+    expect(page.get_by_text("Mistake reason · Time pressure")).to_be_visible()
 
     # Confirm the server rejects direct retrieval of seed answers and cross-site writes.
     assert page.request.get(base + "/data/awareness.json").status == 404
