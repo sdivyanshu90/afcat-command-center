@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Sparkles } from 'lucide-react';
 import { api, displayTitle, fmtDate, guidePath, safeUrl, type Dash, type Practice, type Session } from './types';
 import { Empty, Section } from './ui';
 
@@ -27,9 +26,9 @@ export function Mentor({data:d,selected,practice}:{data:Dash;selected?:{id:strin
   return <>
     <Section title="AFCAT AI Mentor" desc="Review a checked answer, understand the method or choose your next drill."/>
     {!sessions.length&&!selected?<Empty title="Complete a question first" text="Open the mentor from an answer explanation or return after submitting a session.">
-      <a href="#practice">Start practice</a></Empty>:
+      <button className="primary" onClick={()=>practice({})}>Start practice</button></Empty>:
       <div className="card panel narrow-panel">
-        <div className="icon-box violet"><Sparkles size={21} aria-hidden/></div>
+        <h2>Review a question</h2>
         <form className="form-grid" onSubmit={async e=>{
           e.preventDefault();if(!q||busy)return;
           setBusy(true);setError('');setReply(null);

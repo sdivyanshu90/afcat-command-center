@@ -6,7 +6,19 @@ import { Section, Stats } from './ui';
 
 export function Breakdown({groups}:{groups:Record<string,Count>}) {
   if(!Object.keys(groups).length) return null;
-  return <div className="table-wrap"><table><thead><tr><th scope="col">Area</th><th scope="col">Raw score</th><th scope="col">Accuracy</th><th scope="col">Active time</th></tr></thead><tbody>{Object.entries(groups).map(([key,v])=><tr key={key}><td>{key.includes('|')?key.split('|')[1]:subjectShort[key as keyof typeof subjectShort]??key}</td><td>{v.score} / {v.total*3}</td><td>{v.correct+v.incorrect?Math.round(v.correct/(v.correct+v.incorrect)*100)+'%':'—'}</td><td>{duration(v.activeSeconds??v.seconds)}</td></tr>)}</tbody></table></div>;
+  return <div className="table-wrap" role="region" aria-label="Scores by area" tabIndex={0}>
+    <table>
+      <thead><tr><th scope="col">Area</th><th scope="col">Raw score</th><th scope="col">Accuracy</th><th scope="col">Active time</th></tr></thead>
+      <tbody>
+        {Object.entries(groups).map(([key,v])=><tr key={key}>
+          <th scope="row">{key.includes('|')?key.split('|')[1]:subjectShort[key as keyof typeof subjectShort]??key}</th>
+          <td>{v.score} / {v.total*3}</td>
+          <td>{v.correct+v.incorrect?Math.round(v.correct/(v.correct+v.incorrect)*100)+'%':'—'}</td>
+          <td>{duration(v.activeSeconds??v.seconds)}</td>
+        </tr>)}
+      </tbody>
+    </table>
+  </div>;
 }
 type Change={kind:string;index:number;value?:boolean|number|null};
 type Patch=Pick<Session,'id'|'position'|'serverNow'> & {index:number;patch:Partial<Session['questions'][number]>};

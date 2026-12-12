@@ -162,3 +162,11 @@ dialog.modal .actions{margin-top:1.4rem;justify-content:flex-end}
   .modal .actions button{width:100%}
 }
 @media(max-height:450px){.attempt-header{position:static}.question-card{scroll-margin-top:.6rem}}
+.result-breakdown tbody th{white-space:normal;background:var(--surface);color:var(--text)}
+@media(max-width:560px){
+  .result-breakdown thead th{white-space:normal}
+  .result-breakdown table{font-size:.85rem}
+  .result-breakdown th,.result-breakdown td{padding:.68rem .47rem}
+  .result-breakdown tr>*:first-child{min-width:7.45rem}
+  .result-breakdown td{white-space:nowrap}
+}

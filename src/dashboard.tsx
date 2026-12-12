@@ -22,17 +22,17 @@ function taskType(t:Task){
 }
 
 function DailyPlan({data:d,go,practice,task}:Props){
-  const [saving,setSaving]=useState('');
+  const [saving,setSaving]=useState<{key:string;done:boolean}|null>(null);
   const [error,setError]=useState('');
   const done=d.tasks.filter(t=>t.done);
   const mins=done.reduce((total,t)=>total+t.minutes,0);
   const first=d.tasks.find(t=>!t.done);
   async function toggle(t:Task){
     if(saving)return;
-    setError('');setSaving(t.key);
+    setError('');setSaving({key:t.key,done:!t.done});
     try{await task(t,!t.done);}
     catch(err){setError((err as Error).message);}
-    finally{setSaving('');}
+    finally{setSaving(null);}
   }
   return <section className="card plan-panel" aria-labelledby="plan-title">
     <header className="board-heading">
@@ -47,7 +47,7 @@ function DailyPlan({data:d,go,practice,task}:Props){
     <ul className="day-list">
       {d.tasks.map(t=><li className={t.done?'finished':''} key={t.key}>
         <label className="day-check">
-          <input type="checkbox" aria-label={'Complete '+taskName(t)} checked={t.done} disabled={!!saving} onChange={()=>void toggle(t)}/>
+          <input type="checkbox" aria-label={'Complete '+taskName(t)} checked={saving?.key===t.key?saving.done:t.done} disabled={!!saving} onChange={()=>void toggle(t)}/>
           <span><Check size={14} strokeWidth={3} aria-hidden/></span>
         </label>
         <button type="button" className="day-open" onClick={()=>openTask(t,d.profile,practice,go)}>
@@ -55,7 +55,7 @@ function DailyPlan({data:d,go,practice,task}:Props){
             <strong>{taskName(t)}</strong>
             <small>{taskType(t)} <span className="day-time"><span className="meta-dot"/>{t.minutes} min</span></small>
           </span>
-          {t===first?<span className="day-start">{actionName(t)}</span>:<span className="day-link">{t.done?'Revisit':studyTask(t)?'Study':actionName(t)}</span>}
+          {saving?.key===t.key?<span className="day-link">Saving…</span>:t===first?<span className="day-start">{actionName(t)}</span>:<span className="day-link">{t.done?'Revisit':studyTask(t)?'Study':actionName(t)}</span>}
         </button>
       </li>)}
     </ul>

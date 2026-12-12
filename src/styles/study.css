@@ -126,3 +126,31 @@ dialog.modal::backdrop{background:#0914289c}
   .challenge-row button{grid-column:2;justify-self:start}
   .syllabus-map .tabs{display:grid;grid-template-columns:repeat(2,1fr);align-items:stretch}
 }
+.account-layout{display:grid;grid-template-columns:minmax(290px,.9fr) minmax(0,1.64fr);gap:var(--gap);align-items:start}
+.identity{overflow-wrap:anywhere}
+.identity .stack{gap:1rem}
+.identity p{font-size:.96rem}
+.identity .primary{margin-top:.4rem}
+.identity .error,.account-layout .success-note{margin:0}
+.identity small{margin-top:-.65rem}
+.account-layout .divider{margin-top:.33rem}
+.account-layout .actions{margin-top:.5rem}
+.account-layout .pill{flex:none}
+.archive .source-row .actions{margin:0;max-width:260px;justify-content:flex-end}
+.archive .notice{margin-top:1.3rem;font-size:.93rem}
+.archive .source-row>div:first-child,.news .source-row>div:first-child{max-width:79ch}
+.news .source-row,.archive .source-row{padding-block:1.42rem}
+.news .source-row h2{margin-top:.45rem;font-size:1.15rem}
+.news .source-row p,.archive .source-row p{margin:.45rem 0}
+.analysis>p{margin:.95rem 0;max-width:80ch}
+.analysis details{border-top:1px solid var(--line);padding-top:.85rem}
+.analysis summary{font-weight:620;line-height:1.5;padding:.25rem 0}
+@media(max-width:1110px){
+  .account-layout{grid-template-columns:minmax(268px,.85fr) minmax(0,1.3fr)}
+  .account-layout .panel-title{flex-wrap:wrap}
+}
+@media(min-width:851px) and (max-width:970px),(max-width:750px){
+  .account-layout{grid-template-columns:1fr;gap:0}
+  .identity .stack{max-width:32rem}
+  .archive .source-row .actions{justify-content:flex-start}
+}

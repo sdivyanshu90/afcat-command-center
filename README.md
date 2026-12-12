@@ -17,6 +17,18 @@ Open http://127.0.0.1:5173. Practice works with a temporary guest account, which
 
 Copy `.env.example` to `.env` to change settings. When `AFCAT_ADMIN_PASSWORD` is set to a strong password of at least 14 characters at startup, the server creates the local editor account `admin@afcat.local`. Later startups preserve the original account password. The default database path is `var/afcat.sqlite`. Keep the file and its SQLite sidecars private.
 
+## Getting around
+
+The dashboard opens on today’s five study blocks. Selecting a task opens its lesson or activity. Use its checkbox to record completion or undo it. The time left in this plan is the sum of the unfinished blocks. Active study time comes from question sessions. Use **Resume session** for an unfinished attempt.
+
+- **Search** with Ctrl+K or Command+K outside a question session. Find a page, topic or subtopic. The up and down keys select a result, Enter opens it and Escape closes search.
+- **My Curriculum** shows the daily schedule and the week ahead. **Browse syllabus** jumps to the subject list. A lesson’s **View syllabus** link returns to its subject.
+- **Practice MCQs** shows the entire available bank by subject. **2027 Exam-Style** excludes supporting and drill-only items. The session count reflects all current filters. Select a quick size or enter any whole number from 1 to 100.
+- **Question sessions** accept 1–4 for options and left and right arrow keys to navigate. On a phone, use **Show navigator** below the question. The timer continues after closing a timed attempt. The final confirmation shows how many questions are unattempted.
+- **Previous-Year Papers** opens on the filterable source archive. Switch to **Paper analysis** for the official model-paper sample and the separate third-party evidence.
+
+Guest access depends on a browser cookie for the current hostname. Create an account from **Profile** to keep a guest record across devices or before moving a deployment to another hostname. Signing into an existing account switches to that account’s records. It does not merge guest progress.
+
 ## How to study
 
 1. **Set up a plan.** In Profile choose a level, priority subject, confidence by subject, daily time and an optional raw-score target. The default 180 minutes apply to General Awareness alone. Choose All AFCAT subjects to share the budget.
