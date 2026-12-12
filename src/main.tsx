@@ -1,3 +1,4 @@
+import { Mentor } from './mentor';
 import { RevisionCenter, type RateCard } from './revision';
 import { TopicGuide } from './guides';
 import { Notebook } from './progress';
@@ -6,7 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { Activity, BookOpen, Bookmark, CalendarDays, CircleHelp, ClipboardCheck, Eclipse, Globe2, GraduationCap, LayoutDashboard, LibraryBig, Menu, Plane, RotateCcw, Settings2, Shield, Sparkles, Target, UserRound, X, Zap } from 'lucide-react';
 import { api, ids, type Task, type CardProgress, type Dash, type Session, type Practice } from './types';
 import { Dashboard } from './ui';
-import { Account, Analytics, Challenges, Curriculum, CurrentAffairs, defaultPractice, Mentor, Mocks, Papers, PracticePage } from './study';
+import { Account, Analytics, Challenges, Curriculum, CurrentAffairs, defaultPractice, Mocks, Papers, PracticePage } from './study';
 import { Player } from './player';
 import { Admin } from './admin';
 import './style.css';
@@ -106,7 +107,7 @@ function App() {
       case 'analytics':return <Analytics data={data} open={open} practice={practice}/>;
       case 'challenge':return <Challenges data={data} start={start} open={open}/>;
       case 'profile':return <Account key={data.account?.email??'new'} data={data} go={go} refresh={refresh}/>;
-      case 'mentor':return <Mentor data={data} selected={mentor}/>;
+      case 'mentor':return <Mentor key={mentor?.id??'mentor'} data={data} selected={mentor} practice={practice}/>;
       case 'admin':return <Admin data={data} refresh={refresh} signin={()=>go('profile')}/>;
       default:return <Dashboard data={data} go={go} practice={practice} open={open}/>;
     }

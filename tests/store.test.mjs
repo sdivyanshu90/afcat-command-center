@@ -378,3 +378,52 @@ test('spaced cards are private, survive account creation and keep MCQ grades ind
   assert.equal(after.coverage,0);
   assert.deepEqual(after.totals,before.totals);
 });
+
+test('mentor keeps the published answer separate, uses consent and falls back on provider failure',async t=>{
+  const {tutor,mentorRequest}=await import('../shared/mentor.mjs');
+  const {use}=fixture(t);
+  const first=use('start',{subject:'ga',topic:'Indian Polity',count:2});
+  const request=mentorRequest.parse({id:first.id,index:0,intent:'compare'});
+  let calls=0,quota=0;
+  const send=async (url,init)=>{
+    calls++;
+    assert.equal(url,'https://api.openai.com/v1/responses');
+    const data=JSON.parse(init.body);
+    assert.equal(data.store,false);
+    assert.equal(data.input.includes(first.id),false);
+    assert.equal(data.input.includes(first.questions[1].prompt),false);
+    const item=JSON.parse(data.input);
+    assert.equal(item.studentAnswer,first.questions[0].options[1]);
+    assert.equal(item.correctAnswer,checked.questions[0].options[checked.questions[0].answer]);
+    return Response.json({output:[{content:[{type:'output_text',text:'Tutor response'}]}]});
+  };
+  const options={request,session:first,aiKey:'test-key',aiModel:'fixture',quota:()=>{quota++;},send};
+  await assert.rejects(tutor(options),/Complete this question/);
+  use('answer',{id:first.id,kind:'select',index:0,value:1});
+  const checked=use('answer',{id:first.id,kind:'check',index:0});
+  options.session=checked;
+  const local=await tutor(options);
+  assert.equal(local.ai,false);
+  assert.equal(calls,0);
+  assert.equal(quota,0);
+  const enhanced={...options,request:{...request,enhance:true}};
+  const response=await tutor(enhanced);
+  assert.equal(response.ai,true);
+  assert.equal(response.text,'Tutor response');
+  assert.equal(calls,1);
+  assert.equal(quota,1);
+  assert.deepEqual((await tutor({...enhanced,send:async()=>{throw Error('Offline');}})),{...local,unavailable:true});
+  assert.deepEqual((await tutor({...enhanced,quota:()=>{throw Error('Quota exceeded');}})),{...local,unavailable:true});
+  assert.equal(calls,1);
+  assert.equal(use('session',{id:first.id}).questions[0].answer,checked.questions[0].answer);
+  const recommended=await use('mentor',{id:first.id,index:0,intent:'next'});
+  assert.match(recommended.text,/no completed attempts/);
+  assert.equal(recommended.drill.mode,'learn');
+  assert.equal(recommended.drill.topic,'Indian Polity');
+  assert.equal(use('start',recommended.drill).questions.length,recommended.drill.count);
+  const timed=await tutor({...enhanced,request:{...request,intent:'next',enhance:true},
+    overview:()=>({topics:[{subject:'ga',topic:'Indian Polity',attempts:4,correct:3}],inventory:[{subject:'ga',topic:'Indian Polity',count:3}]})});
+  assert.equal(timed.drill.mode,'timed');
+  assert.equal(timed.drill.count,3);
+  assert.equal(calls,1);
+});

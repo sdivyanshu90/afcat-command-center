@@ -61,7 +61,7 @@ export function dashboardQueries(userId,now) {
   };
 }
 
-export function dashboardView(rows,{user,now,defaults,taxonomy,subjects,research}) {
+export function dashboardView(rows,{user,now,defaults,taxonomy,subjects,research,mentorAvailable=false}) {
   const profile=user?JSON.parse(user.profile):defaults;
   const guest=user?.email.endsWith('@guest.invalid');
   const account=user?{guest,role:user.role,email:guest?'':user.email}:null;
@@ -103,7 +103,7 @@ export function dashboardView(rows,{user,now,defaults,taxonomy,subjects,research
     return {...c,attempt:saved?historyRow(saved):null};
   });
   const cards={today:dateKey(now),newsKeys:rows.affairs.map(r=>'news|'+r.id),progress:rows.cards??[]};
-  return {profile,account,subjects,cards,taxonomy,blueprint,days,count,inventory,due,recalls,streak,totals,week,assignments,
+  return {profile,account,subjects,cards,mentorAvailable,taxonomy,blueprint,days,count,inventory,due,recalls,streak,totals,week,assignments,
     topics,weakPatterns,...plan,latest,mocks,baseline,resume:rows.unfinished?.[0]?.id??null,
     recentCompleted:(rows.completed??[]).map(historyRow),history:(rows.history??[]).map(historyRow),
     historical:rows.historical,research:{...research,affairs:rows.affairs.map(r=>JSON.parse(r.body))}};

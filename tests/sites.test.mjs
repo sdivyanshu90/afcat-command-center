@@ -103,6 +103,9 @@ test('Worker boots a fresh database, loads all practice packs and preserves asse
   assert.equal((await call('dashboard')).latest.id,mock.id);
   const mentor=await call('mentor',{id:mock.id,index:0,intent:'explain',enhance:false});
   assert.ok(mentor.text.includes(finished.questions[0].options[finished.questions[0].answer]));
+  const suggestion=await call('mentor',{id:mock.id,index:0,intent:'next'});
+  assert.equal(suggestion.drill.topic,finished.questions[0].topic);
+  assert.equal(suggestion.ai,false);
   await assert.rejects(call('inventory'),/Editorial access/);
   const adminStore=()=>createWorkerStore(d1,{clock:()=>time,adminPassword:'administration test secret'});
   const admin=(await adminStore().api('login',{email:'admin@afcat.local',password:'administration test secret'})).cookie;

@@ -3,8 +3,8 @@ import { PracticeGuide } from './guides';
 import { guides } from './guides/catalog';
 import { Diagnostic, SessionHistory } from './progress';
 import { useEffect, useState } from 'react';
-import { CalendarDays, Clock3, Sparkles } from 'lucide-react';
-import { api, ids, fmtDate, subjectShort, subjectDetails, safeUrl, displayTitle, type Dash, type Practice, type Subject, type Session, type Profile, openTask, studyTask, guidePath, type Task, reviewLabel, duration } from './types';
+import { CalendarDays, Clock3 } from 'lucide-react';
+import { api, ids, fmtDate, subjectShort, subjectDetails, safeUrl, type Dash, type Practice, type Subject, type Profile, openTask, studyTask, guidePath, type Task, reviewLabel, duration } from './types';
 import { Empty, Section, subjectIcons } from './ui';
 export const defaultPractice:Practice={mode:'learn',subject:'',topic:'',subtopic:'',difficulty:'',filter:'all',count:10};
 export function PracticePage({data,initial,start,kind='practice'}:{data:Dash;initial:Partial<Practice>;start:(options:Practice)=>Promise<void>;kind?:string}) {
@@ -227,17 +227,4 @@ export function Account({data:d,go,refresh}:{data:Dash;go:(s:string)=>void;refre
       <div className="form-grid full">{ids.map(id=><label key={id}>{subjectShort[id]} confidence<select value={profile.confidence[id]??3} onChange={e=>change('confidence',{...profile.confidence,[id]:Number(e.target.value)})}>{[1,2,3,4,5].map(n=><option key={n} value={n}>{n===1?'1 · Low':n===5?'5 · High':n}</option>)}</select></label>)}</div>
       <div className="full"><button className="primary">Save preferences</button></div>
     </form></div></>;
-}
-export function Mentor({data:d,selected}:{data:Dash;selected?:{id:string;index:number}}) {
-  const [id,setId]=useState(selected?.id??d.recentCompleted[0]?.id??''),[index,setIndex]=useState(selected?.index??0),[session,setSession]=useState<Session|null>(null),[intent,setIntent]=useState('explain'),[enhance,setEnhance]=useState(true),[reply,setReply]=useState<{text:string;source:string;ai:boolean}|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
-  useEffect(()=>{let active=true;setSession(null);setReply(null);if(id)api<Session>('session',{id}).then(s=>{if(active)setSession(s);}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[id]);
-  const sessions=[...new Map([...d.recentCompleted,...d.history.filter(s=>s.result||s.id===selected?.id)].map(s=>[s.id,s])).values()];
-  if(selected && session && !sessions.some(s=>s.id===selected.id))sessions.push({...session,started:session.finished??session.serverNow});
-  return <><Section title="AFCAT AI Mentor" desc="Work through completed questions using the keyed answer and published explanation."/>
-  {!sessions.length&&!selected?<Empty title="Complete a question first" text="Open the mentor from an answer explanation or return after submitting a session."/>:<div className="card panel narrow-panel"><div className="icon-box violet"><Sparkles size={21}/></div><form className="form-grid" onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');try{setReply(await api('mentor',{id,index,intent,enhance}));}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}>
-    <label>Session<select value={id} onChange={e=>{setId(e.target.value);setIndex(0);setError('');}}><option value="">Select a session</option>{sessions.map(s=><option key={s.id} value={s.id}>{displayTitle(s.title)} · {fmtDate(s.started)}</option>)}</select></label>
-    <label>Question<select value={index} onChange={e=>{setIndex(Number(e.target.value));setReply(null);}}>{session?.questions.map((q,i)=>q.answer===undefined?null:<option key={q.id} value={i}>{i+1}. {q.topic}</option>)}</select></label>
-    <label>Tutor request<select value={intent} onChange={e=>setIntent(e.target.value)}><option value="explain">Explain the answer</option><option value="concept">Teach the concept</option><option value="memory">Give me a recall cue</option><option value="next">Suggest next practice</option></select></label><label className="check"><input type="checkbox" checked={enhance} onChange={e=>setEnhance(e.target.checked)}/> Use the optional AI provider when configured</label>
-    <div className="full"><button className="primary" disabled={busy||session?.questions[index]?.answer===undefined}>{busy?'Preparing explanation…':'Ask mentor'}</button></div></form>
-    {error&&<p className="error" role="alert">{error}</p>}{reply&&<div className="explanation"><h3>{reply.ai?'AI-assisted explanation':'Published study guidance'}</h3><p>{reply.text}</p>{safeUrl(reply.source)?<a href={reply.source}>Question reference</a>:<small>{reply.source}</small>}</div>}</div>}</>;
 }

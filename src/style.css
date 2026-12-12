@@ -70,3 +70,8 @@ dialog.modal::backdrop{background:#0914289c}
 .debrief-pace{background:var(--soft);padding:1rem;border-radius:.5rem;margin:1rem 0}
 .debrief-pace p{margin:.4rem 0;font-size:.95rem}
 .question-card{scroll-margin-top:5rem}
+.mentor-key{background:var(--soft);border-radius:.5rem;padding:1rem;overflow-wrap:anywhere}
+.mentor-key h2{font-size:1.03rem;line-height:1.5;white-space:pre-wrap}
+.mentor-key p{margin:.6rem 0;color:var(--text);line-height:1.55}
+.mentor-key summary{color:var(--blue);font-weight:650}
+.mentor-reply p{white-space:pre-wrap;overflow-wrap:anywhere}
