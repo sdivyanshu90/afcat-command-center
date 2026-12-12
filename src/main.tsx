@@ -33,7 +33,8 @@ function App() {
     main.inert=true;document.body.style.overflow='hidden';
     const items=Array.from(sidebar.querySelectorAll<HTMLElement>('button,a[href]'));
     sidebar.querySelector<HTMLElement>('.close-menu')?.focus();
-    const resize=()=>{if(window.innerWidth>850)setMenu(false);};
+    // Text scaling can switch the toolbar layout without a window resize.
+    const observer=new ResizeObserver(()=>{if(!opener?.offsetWidth)setMenu(false);});
     const handle=(event:KeyboardEvent)=>{
       if(event.key==='Escape'){event.preventDefault();setMenu(false);return;}
       if(event.key!=='Tab'||!items.length)return;
@@ -42,10 +43,10 @@ function App() {
       else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
     };
     window.addEventListener('keydown',handle,true);
-    window.addEventListener('resize',resize);
+    if(opener)observer.observe(opener);
     return()=>{
       main.inert=false;document.body.style.overflow=previous;
-      window.removeEventListener('keydown',handle,true);window.removeEventListener('resize',resize);
+      window.removeEventListener('keydown',handle,true);observer.disconnect();
       opener?.focus({preventScroll:true});
     };
   },[menu]);

@@ -1,5 +1,5 @@
 .select-subjects{
-  display:grid;grid-template-columns:1fr 1.11fr .84fr 1.05fr 1.15fr;
+  container:subject-choices / inline-size;display:grid;grid-template-columns:1fr 1.11fr .84fr 1.05fr 1.15fr;
   margin-bottom:clamp(1.5rem,2.8vw,2.75rem);border-block:1px solid var(--rule);
 }
 .subject-choice{
@@ -36,6 +36,7 @@ form.build-session{row-gap:0;grid-template-rows:auto 1fr}
 .launch-strip .primary{width:100%;min-height:48px;font-size:1.06rem}
 .session-summary .count-entry{flex-direction:row;align-items:center;justify-content:space-between;margin:1rem 0 .65rem}
 .session-summary .count-entry input{width:5.6rem;text-align:center;font-weight:740}
+.session-options{container:session-options / inline-size}
 .count-picker{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.4rem}
 .count-picker button{
   border:1px solid var(--control);border-radius:4px;min-width:0;min-height:42px;
@@ -87,19 +88,20 @@ form.build-session{row-gap:0;grid-template-rows:auto 1fr}
 .marking span:nth-child(2) b{color:var(--danger)}
 @media(max-width:1160px){
   .subject-choice{gap:.48rem}
-  .select-subjects{display:grid;grid-template-columns:1fr 1.11fr .84fr 1.05fr 1.15fr}
   .build-session{gap:2rem}
 }
-@media(max-width:1030px){
-  .select-subjects{grid-template-columns:repeat(5,minmax(0,1fr))}
+@container subject-choices (max-width:61rem){
   .subject-choice{flex-direction:column;justify-content:flex-start;text-align:center;padding:.78rem .35rem}
   .subject-choice>span:last-child{display:flex;flex-direction:column;justify-content:space-between;flex:1}
   .subject-choice .subject-mark{width:54px}
+}
+@media(max-width:1030px){
+  .select-subjects{grid-template-columns:repeat(5,minmax(0,1fr))}
   .build-session .form-grid{column-gap:.85rem}
   .build-session{grid-template-columns:minmax(0,1fr) 316px}
   .mix-picker{grid-template-columns:1fr}
 }
-@media(max-width:840px){
+@container page (max-width:49rem){
   .build-session{grid-template-columns:1fr;gap:1.5rem}
   .mix-picker{grid-template-columns:1fr 1fr}
   .mock-setup .primary{width:100%}
@@ -123,7 +125,7 @@ form.build-session{row-gap:0;grid-template-rows:auto 1fr}
   html:has(.launch-strip){scroll-padding-bottom:6rem}
   .launch-strip{position:sticky;bottom:0;z-index:2;border-color:var(--rule)}
 }
-@media(max-width:700px){
+@container page (max-width:41rem){
   .select-subjects{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:1.45rem}
   .subject-choice{flex-direction:row;gap:.6rem;text-align:left;padding:.55rem .45rem;border-bottom:1px solid var(--line)}
   .subject-choice:nth-last-child(-n+2){border-bottom:none}
@@ -145,7 +147,7 @@ form.build-session{row-gap:0;grid-template-rows:auto 1fr}
   .suggested-topics,.practice-guide{margin-top:1.15rem}
   .suggested-topics{padding-top:.95rem}
 }
-@media(max-width:525px){
+@container page (max-width:30rem){
   .launch-strip{margin-inline:calc(var(--gutter) * -1);padding-inline:var(--gutter)}
   .launch-strip .primary{font-size:1rem;padding-inline:.85rem}
   .subject-choice{gap:.33rem;padding-left:.55rem}
@@ -156,8 +158,24 @@ form.build-session{row-gap:0;grid-template-rows:auto 1fr}
   .timing-entry{margin-top:.9rem}
   .count-picker{gap:.3rem}
 }
+@container session-options (max-width:15.75rem){
+  .count-picker{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 @media(max-width:365px){
-  .count-picker{grid-template-columns:repeat(3,1fr)}
   .subject-choice .subject-mark{display:none}
   .mock-numbers dt{font-size:.73rem;letter-spacing:.015em}
+}
+@container page (max-width:18rem){
+  .select-subjects{grid-template-columns:minmax(0,1fr)}
+  .subject-choice:nth-last-child(2){border-bottom:1px solid var(--line)}
+  .subject-choice>span:last-child,.subject-choice:first-child>span:last-child{flex-direction:column;align-items:start;gap:.05rem}
+  .launch-strip{position:static;flex-wrap:wrap;gap:.7rem}
+  .launch-strip .primary{width:100%}
+  .mock-numbers,.marking{grid-template-columns:minmax(0,1fr)}
+  .mock-numbers div,.marking span{display:flex;align-items:baseline;justify-content:space-between;gap:.3rem}
+  .mock-numbers dd{font-size:1.65rem}
+  .session-summary,.split-table{padding-inline:.68rem}
+  .session-summary .count-entry{flex-wrap:wrap}
+  .split-table .subject-mark{display:none}
+  .split-table dl>div{gap:.5rem}
 }

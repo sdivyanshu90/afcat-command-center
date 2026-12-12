@@ -121,8 +121,11 @@ progress::-moz-progress-bar{background:var(--signal)}
   .activity-numbers{grid-template-columns:1fr 1fr}
   .plan-heading{column-gap:1rem}
 }
-@media(max-width:850px){
+@container page (max-width:53.125rem){
   .panorama{min-height:230px}
+  .panorama h1{font-size:7.55vw}
+  .panorama button{font-size:min(1.04rem,2.38vw)}
+  .panorama p:first-child{font-size:min(.88rem,2vw)}
   .panorama .frame{padding-block:1.45rem 1.8rem}
   .panorama button{padding-inline:1.15em}
   .panorama .actions{gap:.65rem;margin-top:1rem}
@@ -137,7 +140,7 @@ progress::-moz-progress-bar{background:var(--signal)}
   .progress-board{padding-block:1.4rem 0;margin-top:1rem}
   .progress-board .board-heading{margin-bottom:.9rem}
 }
-@media(max-width:680px){
+@container page (max-width:42.5rem) and (max-width:800px){
   .panorama{
     background-image:url('../art/summit-mobile.webp');background-position:50% 65%;
     min-height:clamp(268px,75vw,430px);align-items:flex-start;
@@ -159,7 +162,7 @@ progress::-moz-progress-bar{background:var(--signal)}
   .day-time{font-size:.91rem}
   .activity-numbers{grid-template-columns:1fr 1fr}
 }
-@media(max-width:500px){
+@container page (max-width:31.25rem){
   .board h2{font-size:clamp(1.5rem,6.7vw,1.95rem)}
   .day-open strong,.course strong{font-size:1.065rem}
   .plan-heading{justify-content:space-between;column-gap:.5rem}
@@ -184,9 +187,28 @@ progress::-moz-progress-bar{background:var(--signal)}
   .resume-row .board-link{min-height:44px}
   .last-mock .board-link{min-height:40px}
 }
-@media(max-width:370px){
+@container page (max-width:23.12rem){
   .panorama{background-position:98% 60%}
   .panorama button{padding-inline:.68em}
   .plan-heading time{font-size:.7rem}
   .day-check{width:36px}
+}
+/* Keep the countdown on a clear sky when enlarged text needs several rows. */
+@container page (max-width:19rem){
+  .panorama{align-items:flex-start;background-position:bottom center;background-size:100% auto}
+  .panorama::before{display:block;background:linear-gradient(var(--sky) calc(100% - 58vw),transparent calc(100% - 45vw));opacity:1}
+  .panorama .frame{padding:1rem 0 54vw}
+  .panorama time::before{display:none}
+  .panorama h1{font-size:14vw}
+  .panorama .actions{margin-top:.7rem;display:flex;gap:.5rem}
+  .panorama button{font-size:1rem;flex:1 0 auto;min-width:100%;white-space:normal}
+  .day-list,.course-list{grid-auto-rows:auto}
+  .day-open{grid-template-columns:1fr}
+  .day-open .day-time,.day-open:has(.day-start,.day-saving) .day-time{grid-row:auto;grid-column:1;text-align:left}
+  .day-start,.day-saving{grid-column:1;grid-row:auto;justify-self:start}
+  .course{padding-block:.55rem}
+  .course .subject-mark{width:2rem}
+  .subject-progress{grid-template-columns:1fr auto}
+  .subject-progress progress{grid-row:2;grid-column:1/-1}
+  .activity-numbers{grid-template-columns:repeat(auto-fit,minmax(6rem,1fr))}
 }

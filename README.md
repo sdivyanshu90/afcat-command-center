@@ -119,7 +119,9 @@ npm run build
 npm start
 ```
 
-Optional Chromium flow tests use Python Playwright. Install the `playwright` Python package and run `playwright install chromium`. With the application running, run `python3 tests/browser.py`. Browser and server must use the same origin. Tests use a new student account and write sample progress, so run against a test database. `python3 tests/admin_browser.py` starts its own disposable server and editor account. For the student test, set `AFCAT_TEST_URL` to the test origin and optionally set `AFCAT_AXE_PATH` to a local axe-core script. The optional automated accessibility scan covers 19 states. It does not cover every assistive technology.
+Optional Chromium flow tests use Python Playwright. Install the `playwright` Python package and run `playwright install chromium`. With the application running, run `python3 tests/browser.py`. Browser and server must use the same origin. Tests use a new student account and write sample progress, so run against a test database. `python3 tests/admin_browser.py` starts its own disposable server and editor account. For the student test, set `AFCAT_TEST_URL` to the test origin and optionally set `AFCAT_AXE_PATH` to a local axe-core script. The optional automated accessibility scan covers 27 states. It does not cover every assistive technology.
+
+Run `python3 tests/layout.py` against the same test origin to check navigation overlap, clipped controls and page overflow. This includes 320–2,200 pixel viewports, root text sizes from 100% to 200% and a temporary mock session.
 
 Run production with a persistent local volume and an HTTPS reverse proxy. Set `APP_ORIGIN` to the exact public origin, including its scheme, and only forward traffic for that host. Cookies are marked Secure under an HTTPS origin. The Dockerfile builds a single Node service that serves browser files from `dist/client`. The Sites Worker bundle is built separately at `dist/server/index.js`.
 

@@ -98,6 +98,20 @@ with sync_playwright() as playwright:
         expect(page.get_by_role("button", name=re.compile("^Mixed subjects"))).to_have_attribute("aria-pressed", "true")
         page.get_by_role("link", name="Today", exact=True).click()
 
+    # A tablet can cross the compact navigation threshold on a text size change alone.
+    page.set_viewport_size({"width": 900, "height": 800})
+    page.get_by_role("button", name="Study", exact=True).click()
+    page.evaluate("document.documentElement.style.fontSize='125%'")
+    menu = page.get_by_role("button", name="Open navigation")
+    expect(menu).to_be_visible()
+    menu.click()
+    expect(page.get_by_role("button", name="Close menu")).to_be_focused()
+    page.evaluate("document.documentElement.style.fontSize=''")
+    expect(page.get_by_role("button", name="Study", exact=True)).to_have_attribute("aria-expanded", "false")
+    expect(page.get_by_role("button", name="Close menu")).to_have_count(0)
+    expect(page.get_by_role("heading", name="Today’s plan")).to_be_visible()
+    page.set_viewport_size({"width": 1440, "height": 1000})
+
     # Disclosure controls work with a keyboard, including while signed out.
     nav = page.get_by_role("navigation", name="Main navigation")
     expect(nav.get_by_role("link", name="Today")).to_have_attribute("aria-current", "page")

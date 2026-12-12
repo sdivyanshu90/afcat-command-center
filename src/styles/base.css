@@ -97,7 +97,7 @@ body:has(dialog[open]){overflow:hidden}
 .panel-title,.strip-head,.section-head{display:flex;gap:1rem;justify-content:space-between;align-items:flex-start}
 .panel-title p{margin:.3rem 0 0;font-size:.98rem}
 .strip-head{align-items:center;margin:0 0 .85rem}
-.section-head{align-items:center;margin-bottom:1.75rem}
+.section-head{align-items:center;flex-wrap:wrap;margin-bottom:1.75rem}
 .section-title{display:flex;align-items:center;gap:1.22rem}
 .section-title :is(.desk-mark,.subject-mark){width:clamp(66px,6.3vw,92px)}
 .desk-mark{
@@ -109,7 +109,7 @@ body:has(dialog[open]){overflow:hidden}
 .desk-mark.watch{background-position:100% 100%}
 .section-head p{margin-top:.42rem;max-width:74ch}
 .section-head>.actions{margin:0;justify-content:flex-end}
-.section-head>button,.section-head>.secondary{flex:none}
+.section-head>button,.section-head>.secondary{flex:none;max-width:100%}
 .eyebrow,.overline{font-size:.78rem;color:var(--blue);letter-spacing:.07em;font-weight:690}
 .dash-grid,.player-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:0 clamp(2rem,4.6vw,4.8rem);align-items:start}
 .player-grid{grid-template-columns:minmax(0,1.85fr) minmax(320px,1fr)}
@@ -239,3 +239,11 @@ td a{overflow-wrap:anywhere}
 }
 @media(max-width:370px){:root{--gutter:12px;--pad:14px}.primary,.secondary{padding-inline:.8rem}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+@container page (max-width:19rem){
+  .section-title:has(.desk-mark,.subject-mark){display:block}
+  .section-title :is(.desk-mark,.subject-mark){display:none}
+  .section-title h1{font-size:1.58rem}
+  .section-title p{margin-top:.4rem}
+  .section-head .actions{justify-content:flex-start}
+  .illustrated{padding-inline:.8rem}
+}

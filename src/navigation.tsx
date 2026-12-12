@@ -83,16 +83,16 @@ function Sections(props:NavProps){
     if(!group)return;
     const close=()=>setGroup('');
     const outside=(e:Event)=>{if(!nav.current?.contains(e.target as Node))close();};
-    const resize=()=>{if(window.innerWidth<=850)close();};
+    const observer=new ResizeObserver(()=>{if(!nav.current?.offsetWidth)close();});
     document.addEventListener('pointerdown',outside);
     document.addEventListener('focusin',outside);
     window.addEventListener('hashchange',close);
-    window.addEventListener('resize',resize);
+    if(nav.current)observer.observe(nav.current);
     return ()=>{
       document.removeEventListener('pointerdown',outside);
       document.removeEventListener('focusin',outside);
       window.removeEventListener('hashchange',close);
-      window.removeEventListener('resize',resize);
+      observer.disconnect();
     };
   },[group]);
   const links={...props,navigate:(id:string)=>{setGroup('');props.navigate(id);}};
