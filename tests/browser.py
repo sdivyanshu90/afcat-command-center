@@ -150,6 +150,12 @@ with sync_playwright() as playwright:
     expect(page.get_by_text("99", exact=True).first).to_be_visible()
 
     expect(page.get_by_role("heading", name="Mock debrief")).to_be_visible()
+    expect(page.get_by_text("72 s average time budget", exact=False)).to_be_visible()
+    assert not re.search(r"\d+\.\d+ s", page.locator(".result-breakdown").inner_text())
+    next_step = page.get_by_role("button", name=re.compile(r"^Review question [0-9]+$"))
+    number = next_step.inner_text().split()[-1]
+    next_step.click()
+    expect(page.get_by_text(f"QUESTION {number} OF 100 ·", exact=False)).to_be_visible()
     page.get_by_role("button", name="Marked · 1", exact=True).click()
     expect(page.locator(".question-grid button")).to_have_count(1)
     page.get_by_role("button", name="Retry marked questions").click()
@@ -196,6 +202,22 @@ with sync_playwright() as playwright:
     notebook.get_by_role("button", name="Retry Time pressure").click()
     expect(page.get_by_text("Mistake reason · Time pressure")).to_be_visible()
 
+    page.get_by_role("link", name="Analytics", exact=True).click()
+    expect(page.get_by_role("heading", name="Last seven days")).to_be_visible()
+    expect(page.locator(".study-week .day-column")).to_have_count(7)
+    expect(page.locator(".chart-col")).to_have_count(1)
+    page.get_by_role("button", name="All sessions", exact=True).click()
+    expect(page.locator(".chart-col")).to_have_count(4)
+    # The intentionally wrong bookmarked item was a single-question attempt.
+    # The -1 bar occupies exactly the lowest quarter of the +3/-1 scale.
+    negative = page.locator(".chart-col").first.locator(".below")
+    expect(negative).to_have_attribute("style", re.compile(r"height: 25%; bottom: 0%"))
+    page.get_by_label("View subject").select_option("num")
+    expect(page.locator(".topic-progress")).to_have_count(20)
+    page.get_by_role("button", name="Drill Time and Work", exact=True).click()
+    expect(page.get_by_label("Topic", exact=True)).to_have_value("Time and Work")
+    expect(page.get_by_label("Question count")).to_have_value("5")
+
     # Confirm the server rejects direct retrieval of seed answers and cross-site writes.
     assert page.request.get(base + "/data/awareness.json").status == 404
     assert page.request.post(base + "/api/guest", data={}, headers={"Origin": "https://example.test"}).status == 403
@@ -223,6 +245,11 @@ with sync_playwright() as playwright:
     mobile.get_by_role("button", name="Reveal answer").click()
     mobile.get_by_role("button", name="Try again tomorrow").click()
     expect(mobile.get_by_text("0 due · 19 new · 1 reviewed today")).to_be_visible()
+    assert mobile.evaluate("document.documentElement.scrollWidth === innerWidth")
+    mobile.goto(base + "/#analytics")
+    expect(mobile.get_by_role("heading", name="Topic progress")).to_be_visible()
+    mobile.get_by_label("View subject").select_option("rea")
+    expect(mobile.locator(".topic-progress")).to_have_count(12)
     assert mobile.evaluate("document.documentElement.scrollWidth === innerWidth")
     browser.close()
     print("Desktop and mobile workflows passed.")

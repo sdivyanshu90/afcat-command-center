@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, displayTitle, fmtDate, subjectShort, type Dash, type History, type Practice, type Result, type Subject } from './types';
+import { api, duration, guidePath, type Session, displayTitle, fmtDate, subjectShort, type Dash, type History, type Practice, type Result, type Subject } from './types';
 import { Empty } from './ui';
 
 type Page<T>={rows:T[];more:boolean};
@@ -30,7 +30,7 @@ export function SessionHistory({kind,signedIn,open}:{kind:'mock'|'completed'|'un
     {loading&&<p role="status">Loading sessions…</p>}
     {data?.rows.length===0&&<p>No sessions on this page.</p>}
     {data?.rows.map(s=><div key={s.id} className="source-row"><div><strong>{displayTitle(s.title)}</strong>
-      <p>{fmtDate(s.started)} · {s.result?s.result.score+' / '+s.result.total*3+' raw marks':'In progress'}</p></div>
+      <p>{fmtDate(s.finished??s.started)} · {s.result?s.result.score+' / '+s.result.total*3+' raw marks':'In progress'}</p></div>
       <button className="secondary" onClick={()=>open(s.id)}>{s.result?'Review answers':'Resume'}</button></div>)}
     {controls}</section>;
 }
@@ -76,16 +76,61 @@ export function Diagnostic({data,start,practice,open}:{data:Dash;start:()=>Promi
     }}>{result?'Retake diagnostic':'Start diagnostic'}</button>
     {error&&<p role="alert" className="error">{error}</p>}</section>;
 }
-export function MockDebrief({data,result,practice}:{data:Dash;result:Result;practice:Drill}) {
+type ResultProps={data:Dash;session:Session;result:Result;practice:Drill;jump:(position:number)=>void};
+
+function FocusTopic({data,result,practice,jump,session}:ResultProps){
+  const ranked=rankedTopics(result);
+  const choice=ranked.find(t=>(t.stats.incorrect||t.stats.blank)&&data.inventory.some(r=>r.subject===t.subject&&r.topic===t.topic));
+  if(!choice) {
+    if(result.incorrect||result.blank)return <p>Use the saved explanations to review any missed or skipped questions.</p>;
+    return <><p>Every answer was correct. Check retention by mixing in another topic.</p>
+      <a href="#curriculum">Continue your study plan</a></>;
+  }
+  const {topic,subject,stats}=choice;
+  const index=session.questions.findIndex(q=>q.subject===subject&&q.topic===topic&&
+    (stats.incorrect?q.selected!==null&&q.selected!==q.answer:q.selected===null));
+  return <>
+    <p><strong>{topic}</strong> · {subjectShort[subject]} · {stats.incorrect} incorrect and {stats.blank} unanswered out of {stats.total}.</p>
+    <div className="actions">
+      {index>=0&&<button className="primary" onClick={()=>jump(index)}>Review question {index+1}</button>}
+      <a className="secondary" href={'#'+guidePath(subject,topic)}>Study guide</a>
+      {drillTopic(subject,topic,data,practice)}
+    </div>
+  </>;
+}
+
+export function Debrief(props:ResultProps) {
+  const {data,result,session,jump}=props;
+  if(session.mode!=='mock')return <section className="card panel">
+    <h2>Next study step</h2><FocusTopic {...props}/></section>;
   const target=data.profile.target;
-  const choice=rankedTopics(result).find(t=>(t.stats.incorrect||t.stats.blank)&&data.inventory.some(r=>r.subject===t.subject&&r.topic===t.topic));
-  return <section className="card panel"><h2>Mock debrief</h2>
+  const elapsed=Math.max(0,Math.floor((session.finished!-session.started)/1000));
+  const durationLimit=Math.round((session.deadline!-session.started)/1000);
+  const pace=Math.round(durationLimit/result.total);
+  const unused=Math.max(0,durationLimit-elapsed);
+  const unvisited=session.questions.filter(q=>!q.visited).length;
+  const slow=session.questions.map((q,i)=>({i,seconds:q.seconds??0,correct:q.selected===q.answer}))
+    .filter(row=>row.seconds>pace).sort((a,b)=>b.seconds-a.seconds);
+  const costly=slow.find(r=>!r.correct);
+  return <section className="card panel">
+    <div className="panel-title"><h2>Mock debrief</h2><span className="pill neutral">Raw marks · No normalisation</span></div>
     <p>{target===null?<a href="#profile">Set a target raw score in Profile</a>:result.score>=target?
       'Target reached · '+result.score+' scored against a target of '+target+'.':
       (target-result.score)+' marks below your target of '+target+'.'}</p>
-    <p>{result.incorrect} {result.incorrect===1?'mark deducted':'marks deducted'} for incorrect answers · {result.blank} unanswered.</p>
-    {choice&&<><p>{choice.topic} · {choice.stats.incorrect} incorrect and {choice.stats.blank} unanswered in this mock.</p>
-      {drillTopic(choice.subject,choice.topic,data,practice)}</>}</section>;
+    <p>{result.incorrect} {result.incorrect===1?'mark deducted':'marks deducted'} for incorrect answers · {result.blank} unanswered · {unvisited} unvisited.</p>
+    <div className="debrief-pace">
+      <h3>Time management</h3>
+      <p>{duration(elapsed)} elapsed · {duration(unused)} unused · {pace} s average time budget per question.</p>
+      <p>{unvisited&&unused>pace?'You submitted with unseen questions and time left. Check the unvisited questions in the navigator in your next mock before submitting.':
+        unvisited?'Try a two-pass strategy. Mark time-consuming questions and return after visiting each question.':
+        result.blank?'You visited every question. Review skipped items to distinguish missing knowledge from time pressure.':
+        'You attempted every question. Look for steps you could shorten without sacrificing accuracy.'}</p>
+      {slow.length>0&&<p>{slow.length} {slow.length===1?'question took':'questions took'} over {pace} seconds of recorded active time.{' '}
+        {costly&&<button className="text-button" onClick={()=>jump(costly.i)}>Revisit Q{costly.i+1} · {duration(costly.seconds)}</button>}</p>}
+    </div>
+    <h3>Next study step</h3>
+    <FocusTopic {...props}/>
+  </section>;
 }
 
 const reasons=['Concept gap','Calculation slip','Misread question','Time pressure','Other'];

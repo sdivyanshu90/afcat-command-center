@@ -1,4 +1,4 @@
-import { MockDebrief } from './progress';
+import { Debrief } from './progress';
 import { useEffect, useRef, useState } from 'react';
 import { Bookmark, ChevronLeft, ChevronRight, Clock3, Flag, Lightbulb } from 'lucide-react';
 import { api, displayTitle, duration, reviewLabel, type ReviewKind, safeUrl, subjectShort, type Session, type Dash, type Count, type Practice } from './types';
@@ -123,9 +123,13 @@ export function Player({data,session,onSession,exit,onMentor,practice}:{data:Das
         <button className="secondary" disabled={busy} onClick={()=>done?exit():void act('pause')}>{done?'Dashboard':'Save and exit'}</button>
       </div>
     </Section>
-    {session.mode==='mock'&&session.result&&<MockDebrief data={data} result={session.result} practice={practice}/>}
+    {session.result&&<Stats stats={session.result}/>}
+    {session.mode!=='diagnostic'&&session.result&&<Debrief session={session} data={data} result={session.result} practice={practice} jump={index=>{
+      setFilter('all');setReview(index);
+      requestAnimationFrame(()=>{const node=document.getElementById('attempt-item');node?.focus();node?.scrollIntoView({block:'start'});});
+    }}/>}
     {session.mode==='diagnostic'&&session.result&&<div className="card panel">{session.result.blank>0?<p>You answered {answered} of 20. This partial attempt is saved. Complete all 20 in a diagnostic to set a new baseline. <a href="#curriculum">Return to My Curriculum</a></p>:<a href="#curriculum">Open your first-week plan</a>}</div>}
-    {session.result&&<><Stats stats={session.result}/><div className="card panel result-breakdown"><details open><summary>Subject breakdown</summary><Breakdown groups={session.result.groups.subject}/></details><details><summary>Topic breakdown</summary><Breakdown groups={session.result.groups.topic}/></details><details><summary>Difficulty breakdown</summary><Breakdown groups={session.result.groups.difficulty}/></details></div></>}
+    {session.result&&<><div className="card panel result-breakdown"><details open><summary>Subject breakdown</summary><Breakdown groups={session.result.groups.subject}/></details><details><summary>Topic breakdown</summary><Breakdown groups={session.result.groups.topic}/></details><details><summary>Difficulty breakdown</summary><Breakdown groups={session.result.groups.difficulty}/></details></div></>}
     {done&&<section className="card panel review-tools">
       <h2>Review this attempt</h2>
       <div className="actions">{(['all','incorrect','blank','marked'] as const).map(kind=>
@@ -140,7 +144,7 @@ export function Player({data,session,onSession,exit,onMentor,practice}:{data:Das
     {error&&<div role="alert" className="error">{error} {retry&&<button className="secondary" disabled={busy} onClick={()=>act(retry.kind,retry.value,retry.index)}>{retry.kind==='submit'?'Retry submission':'Retry save'}</button>}</div>}
     {remaining!==null&&!done&&<div className={'timer '+(remaining<=60?'urgent':'')}><Clock3 size={18}/><strong>{Math.floor(remaining/60)}:{String(remaining%60).padStart(2,'0')}</strong><span>remaining</span></div>}
     <div className="player-grid">
-      <article className="card question-card">
+      <article id="attempt-item" tabIndex={-1} className="card question-card">
         <div className="question-top"><div><span className="pill">{subjectShort[q.subject]}</span> <span className="pill neutral">{q.difficulty}</span></div><button className={'icon-button '+(q.bookmarked?'starred':'')} aria-label={q.bookmarked?'Remove bookmark':'Bookmark question'} aria-pressed={q.bookmarked} disabled={busy} onClick={()=>act('bookmark',!q.bookmarked)}><Bookmark size={19}/></button></div>
         <p className="eyebrow">QUESTION {position+1} OF {session.questions.length} · {q.topic}{done&&q.seconds!==undefined?' · '+duration(q.seconds):''}</p>
         <h2 className="prompt">{q.prompt}</h2>

@@ -1,3 +1,4 @@
+import { ScoreHistory, TopicProgress, Week } from './insights';
 import { PracticeGuide } from './guides';
 import { guides } from './guides/catalog';
 import { Diagnostic, SessionHistory } from './progress';
@@ -164,9 +165,12 @@ export function Mocks({data:d,start,open}:{data:Dash;start:(p:Practice)=>Promise
 }
 export function Analytics({data:d,open,practice}:{data:Dash;open:(id:string)=>void;practice:(settings:Partial<Practice>)=>void}) {
   const rows=d.recentCompleted;
+  const slow=[...d.topics].filter(t=>t.attempts>=3&&t.seconds>0)
+    .sort((a,b)=>b.seconds/b.attempts-a.seconds/a.attempts).slice(0,6);
   return <><Section title="Performance Analytics" desc="Accuracy, mistakes and scores from your completed sessions."/>
-    {!rows.length?<Empty title="No completed sessions yet" text="Submit a practice session or mock to see your performance."/>:<><div className="card panel"><h2>Score history</h2><div className="chart" aria-label="Raw score trend">{rows.slice(0,10).reverse().map(s=>{const result=s.result!;const ratio=result.score/(result.total*3);return <button className="chart-col" key={s.id} aria-label={displayTitle(s.title)+' '+fmtDate(s.started)+', '+result.score+' of '+result.total*3} onClick={()=>open(s.id)}><strong>{result.score}</strong><div className="chart-area"><i className={ratio<0?'below':''} style={{height:Math.max(2,ratio<0?Math.abs(ratio)*300:ratio*100)+'%'}}/></div><small>{fmtDate(s.started).split(' ').slice(0,2).join(' ')}</small></button>;})}</div><p>Each column shows the raw score relative to the maximum for that session. Select a session for subject, topic and difficulty breakdowns.</p></div>
-    <div className="dash-grid"><div className="card panel"><h2>Weakest topics</h2>{d.weakest.length?d.weakest.map(x=><div className="source-row compact" key={x.subject+x.topic}><strong>{x.topic}</strong><span>{x.accuracy}% · {x.attempts} answered</span></div>):<p>No missed topics in your completed sessions.</p>}</div><div className="card panel"><h2>Slowest topics</h2>{[...d.topics].sort((a,b)=>b.seconds/b.attempts-a.seconds/a.attempts).slice(0,6).map(x=><div className="source-row compact" key={x.subject+x.topic}><strong>{x.topic}</strong><span>{Math.round(x.seconds/x.attempts)} s per answer</span></div>)}</div></div>
+    {!rows.length?<Empty title="No completed sessions yet" text="Submit a practice session or mock to see your performance."/>:<>
+    <div className="dash-grid"><Week data={d}/><ScoreHistory data={d} open={open}/></div>
+    <div className="dash-grid"><div className="card panel"><h2>Topics to revisit</h2>{d.weakest.length?d.weakest.map(x=><div className="source-row compact" key={x.subject+x.topic}><a href={'#'+guidePath(x.subject,x.topic)}>{x.topic} · {subjectShort[x.subject]}</a><span>{x.accuracy}% · {x.attempts} answered</span></div>):<p>No missed core topics below the mastery target.</p>}</div><div className="card panel"><h2>Slowest topics</h2><p>Based on topics with recorded time and at least three answers.</p>{slow.map(x=><div className="source-row compact" key={x.subject+x.topic}><a href={'#'+guidePath(x.subject,x.topic)}>{x.topic} · {subjectShort[x.subject]}</a><span>{duration(x.seconds/x.attempts)} per answer</span></div>)}{!slow.length&&<p>Keep practising to build a timing baseline.</p>}</div></div>
     {d.weakPatterns.length>0&&<div className="card panel"><h2>Patterns to revisit</h2>{d.weakPatterns.map(p=><div className="source-row" key={p.subject+p.topic+p.family}><div><strong>{p.family}</strong><p>{p.topic} · {p.accuracy}% accuracy across {p.attempts} answered</p></div><button className="secondary" onClick={async()=>{
       const settings={subject:p.subject,topic:p.topic,family:p.family,filter:'new'};
       try{
@@ -178,6 +182,7 @@ export function Analytics({data:d,open,practice}:{data:Dash;open:(id:string)=>vo
       catch{practice({...settings,count:1});}
     }}>Drill pattern</button></div>)}</div>}
     </>}
+    <TopicProgress data={d} practice={practice}/>
     <SessionHistory kind="completed" signedIn={!!d.account} open={open}/>
     <SessionHistory kind="unfinished" signedIn={!!d.account} open={open}/>
   </>;

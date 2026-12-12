@@ -13,7 +13,7 @@ export function Stats({stats}:{stats:Count}) {
   const attempted=stats.correct+stats.incorrect;
   return <div className="stats-grid">{[
     ['Raw score',stats.score+' / '+stats.total*3],['Correct',stats.correct],['Incorrect',stats.incorrect],['Unattempted',stats.blank],
-    ['Accuracy',attempted?Math.round(stats.correct/attempted*100)+'%':'—'],['Attempt rate',Math.round(attempted/stats.total*100)+'%'],['Avg. response time',attempted?duration(Math.round(stats.seconds/attempted)):'—'],['Active study time',duration(stats.activeSeconds??stats.seconds)]
+    ['Accuracy',attempted?Math.round(stats.correct/attempted*100)+'%':'—'],['Attempt rate',Math.round(attempted/stats.total*100)+'%'],['Avg. response time',attempted?duration(stats.seconds/attempted):'—'],['Active study time',duration(stats.activeSeconds??stats.seconds)]
   ].map(([label,value])=><div className="card stat" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>;
 }
 export function Dashboard({data:d,go,practice,open}:{data:Dash;go:(route:string)=>void;practice:(settings:Partial<Practice>)=>void;open:(id:string)=>void}) {

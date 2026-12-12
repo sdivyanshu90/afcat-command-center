@@ -48,7 +48,9 @@ export async function api<T>(action:string,body:unknown={}):Promise<T> {
   throw Error('The question bank is still being prepared. Try again in a moment.');
 }
 
-export function duration(seconds:number) {
+export function duration(value:number) {
+  if(value>0&&value<1)return '<1 s';
+  const seconds=Math.max(0,Math.round(value));
   const minutes=Math.floor(seconds/60);
   return [(minutes?minutes+' min':''),(seconds%60||!minutes?seconds%60+' s':'')].filter(Boolean).join(' ');
 }
