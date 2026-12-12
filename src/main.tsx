@@ -1,9 +1,10 @@
+import { RevisionCenter, type RateCard } from './revision';
 import { TopicGuide } from './guides';
 import { Notebook } from './progress';
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Activity, BookOpen, Bookmark, CalendarDays, CircleHelp, ClipboardCheck, Eclipse, Globe2, GraduationCap, LayoutDashboard, LibraryBig, Menu, Plane, RotateCcw, Settings2, Shield, Sparkles, Target, UserRound, X, Zap } from 'lucide-react';
-import { api, ids, type Task, type Dash, type Session, type Practice } from './types';
+import { api, ids, type Task, type CardProgress, type Dash, type Session, type Practice } from './types';
 import { Dashboard } from './ui';
 import { Account, Analytics, Challenges, Curriculum, CurrentAffairs, defaultPractice, Mentor, Mocks, Papers, PracticePage } from './study';
 import { Player } from './player';
@@ -76,15 +77,22 @@ function App() {
     if(section==='curriculum')return <Curriculum key={path} initial={subpage} diagnostic={()=>start({...defaultPractice,mode:'diagnostic'})}
       open={open} data={data} practice={practice} go={go} task={task}/>;
     if(section==='revision'){
-      const due=data.recalls.filter(r=>!subpage||r.subject===subpage).reduce((sum,r)=>sum+r.due,0);
-      return <PracticePage key={path} kind="revision" data={data} initial={{mode:'revision',subject:subpage??'',count:Math.max(1,Math.min(10,due))}} start={start} back={()=>go('mistakes')}/>;
+      const rate:RateCard=async(key,recalled)=>{
+        if(!data.account)await api('guest');
+        const progress=await api<CardProgress>('card',{key,recalled});
+        if(!data.account || data.cards.today!==progress.reviewed)await refresh();
+        else setData(d=>d?.account?.email===data.account?.email&&d?
+          {...d,cards:{...d.cards,progress:[...d.cards.progress.filter(p=>p.key!==key),progress]}}:d);
+        return progress;
+      };
+      return <RevisionCenter key={path} data={data} subject={subpage} start={start} rate={rate} back={()=>go('mistakes')}/>;
     }
     switch(path){
-      case 'practice':return <PracticePage key={'practice'+variant} data={data} initial={selection} start={start} back={()=>go('mistakes')}/>;
-      case 'examstyle':return <PracticePage key={path} kind={path} data={data} initial={{mode:'examstyle'}} start={start} back={()=>go('mistakes')}/>;
-      case 'defence':return <PracticePage key={path} kind={path} data={data} initial={{subject:'ga',topic:'Defence',count:5}} start={start} back={()=>go('mistakes')}/>;
-      case 'mistakes':return <><PracticePage key={path} kind={path} data={data} initial={{filter:'incorrect',count:1}} start={start} back={()=>go('mistakes')}/><Notebook signedIn={!!data.account} practice={practice}/></>;
-      case 'bookmarks':return <PracticePage key={path} kind={path} data={data} initial={{filter:'bookmarked',count:1}} start={start} back={()=>go('mistakes')}/>;
+      case 'practice':return <PracticePage key={'practice'+variant} data={data} initial={selection} start={start}/>;
+      case 'examstyle':return <PracticePage key={path} kind={path} data={data} initial={{mode:'examstyle'}} start={start}/>;
+      case 'defence':return <PracticePage key={path} kind={path} data={data} initial={{subject:'ga',topic:'Defence',count:5}} start={start}/>;
+      case 'mistakes':return <><PracticePage key={path} kind={path} data={data} initial={{filter:'incorrect',count:1}} start={start}/><Notebook signedIn={!!data.account} practice={practice}/></>;
+      case 'bookmarks':return <PracticePage key={path} kind={path} data={data} initial={{filter:'bookmarked',count:1}} start={start}/>;
       case 'papers':return <Papers data={data} practice={()=>go('examstyle')} start={options=>start({...defaultPractice,...options})}/>;
       case 'affairs':return <CurrentAffairs data={data}/>;
       case 'mocks':return <Mocks data={data} start={start} open={open}/>;

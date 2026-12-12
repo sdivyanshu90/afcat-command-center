@@ -54,7 +54,7 @@ function diagnosticWeek(baseline,drills,map,profile) {
   });
 }
 
-export function createPlan({profile,taxonomy,topics,inventory,days,recalls,baseline,drills,completed,today}) {
+export function createPlan({profile,taxonomy,topics,inventory,days,recalls,baseline,drills,completed,today,cards=[]}) {
   const map=new Map();
   const stats=new Map(topics.map(t=>[key(t.subject,t.topic),t]));
   for(const [subject,syllabus] of Object.entries(taxonomy)) {
@@ -112,8 +112,10 @@ export function createPlan({profile,taxonomy,topics,inventory,days,recalls,basel
   else add('current','Guided concept review',profile.priority,first,mins[2],'practice','Explain the method from memory, then check it against a worked answer.');
   add('practice','MCQ practice and answer review',profile.priority,first,mins[3],'practice','Try '+(first?.topic??'a mixed set')+' and review every error before moving on.');
   const due=recalls.filter(r=>profile.scope==='all'||r.subject===profile.priority).reduce((n,r)=>n+r.due,0);
+  const dueCards=cards.filter(c=>c.due<=today && (profile.scope==='all' ||
+    (c.key.startsWith('news|')?'ga':c.key.split('|')[0])===profile.priority)).length;
   add('revision','Spaced revision',profile.priority,null,budget-mins.reduce((a,b)=>a+b,0),'revision',
-    due?due+' questions due. Recall your reasoning before revealing the answer.':'Nothing due yet. Try a short round of recall cards.');
+    due||dueCards?due+(due===1?' MCQ':' MCQs')+' and '+dueCards+(dueCards===1?' card':' cards')+' due. Recall your reasoning before revealing the answer.':'Nothing due yet. Try a short round of recall cards.');
   const earlier=[];
   for(const task of marks){
     // Legacy records store only a slot name. They cannot identify a topic.

@@ -335,3 +335,38 @@ test('current affairs are dated, sourced, and installed once on old databases',a
     upgraded.close();
   }
 });
+
+test('spaced cards are private, survive account creation and keep MCQ grades independent',t=>{
+  const {store,use,signup,advance}=fixture(t);
+  const key='en|Analogies';
+  const before=use('dashboard');
+  assert.equal(before.cards.newsKeys.length,before.research.affairs.length);
+  assert.equal(before.cards.progress.length,0);
+  assert.throws(()=>store.api('card',{key,recalled:true}),/guest/);
+  assert.throws(()=>use('card',{key:'ga|Analogies',recalled:true}),/Unknown lesson/);
+  assert.throws(()=>use('card',{key:'news|missing',recalled:false}),/unavailable/);
+  const first=use('card',{key,recalled:true});
+  assert.deepEqual(first,{key,stage:1,due:'2026-11-23',reviewed:'2026-11-22'});
+  assert.deepEqual({...use('card',{key,recalled:true})},first);
+  assert.throws(()=>use('card',{key,recalled:false}),/already scheduled/);
+  signup();
+  assert.deepEqual({...use('dashboard').cards.progress[0]},first);
+  assert.equal(store.api('dashboard',{},store.api('guest').cookie).cards.progress.length,0);
+  const newsKey=before.cards.newsKeys[0];
+  assert.equal(use('card',{key:newsKey,recalled:false}).stage,0);
+  // 18:30 UTC is the next calendar day in India.
+  advance(8.5*3600000);
+  const second=use('card',{key,recalled:true});
+  assert.equal(second.due,'2026-11-26');
+  assert.equal(second.stage,2);
+  assert.match(use('dashboard').tasks.at(-1).objective,/0 MCQs and 1 cards? due/);
+  assert.equal(use('card',{key:newsKey,recalled:true}).stage,1);
+  assert.throws(()=>use('card',{key,recalled:false}),/scheduled/);
+  advance(3*day);
+  assert.equal(use('card',{key,recalled:false}).stage,0);
+  const after=use('dashboard');
+  assert.equal(after.cards.progress.length,2);
+  assert.equal(after.due,0);
+  assert.equal(after.coverage,0);
+  assert.deepEqual(after.totals,before.totals);
+});

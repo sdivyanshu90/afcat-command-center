@@ -6,7 +6,7 @@ import { CalendarDays, Clock3, Sparkles } from 'lucide-react';
 import { api, ids, fmtDate, subjectShort, subjectDetails, safeUrl, displayTitle, type Dash, type Practice, type Subject, type Session, type Profile, openTask, studyTask, guidePath, type Task, reviewLabel, duration } from './types';
 import { Empty, Section, subjectIcons } from './ui';
 export const defaultPractice:Practice={mode:'learn',subject:'',topic:'',subtopic:'',difficulty:'',filter:'all',count:10};
-export function PracticePage({data,initial,start,back,kind='practice'}:{data:Dash;initial:Partial<Practice>;start:(options:Practice)=>Promise<void>;back:()=>void;kind?:string}) {
+export function PracticePage({data,initial,start,kind='practice'}:{data:Dash;initial:Partial<Practice>;start:(options:Practice)=>Promise<void>;kind?:string}) {
   const [settings,setSettings]=useState<Practice>({...defaultPractice,...initial}),[count,setCount]=useState<{count:number;patterns:number}|null>(null),[patterns,setPatterns]=useState<{family:string;count:number}[]>([]),[error,setError]=useState(''),[countError,setCountError]=useState(''),[busy,setBusy]=useState(false);
   const topicRows=ids.filter(id=>!settings.subject||id===settings.subject).flatMap(id=>data.taxonomy[id]);
   const subtopics=Array.from(new Set(data.inventory.filter(row=>(!settings.subject||row.subject===settings.subject)&&(!settings.topic||row.topic===settings.topic)).map(row=>row.subtopic))).sort();
@@ -22,13 +22,13 @@ export function PracticePage({data,initial,start,back,kind='practice'}:{data:Das
   const title:Record<string,string>={practice:'Practice MCQs',defence:'Defence GK',examstyle:'AFCAT 2027 Exam-Style Questions',mistakes:'Mistake Notebook',bookmarks:'Bookmarks',revision:'Revision Center'};
   const help:Record<string,string>={defence:'Study public-domain service history, institutions and defence awareness.',examstyle:'Original practice based on the 01/2027 syllabus and formats observed in official model papers.',mistakes:'Reattempt questions you got wrong on your most recent completed try.',bookmarks:'Build a practice set from questions you bookmarked.',revision:'Review questions when their recall interval comes due.'};
   return <>
-    <Section title={title[kind]} desc={help[kind]??'Mix question patterns for broader practice, or drill one pattern with fresh variants.'}/>
+    {kind!=='revision'&&<Section title={title[kind]} desc={help[kind]??'Mix question patterns for broader practice, or drill one pattern with fresh variants.'}/>}
     {review&&<div className="notice"><strong>{reviewLabel[review.kind]} questions from this attempt</strong>
       <p>The drill uses currently published versions. Withdrawn questions stay in the original review.</p>
       <div className="actions"><a href={'#session/'+review.id}>View original results</a>
         <button className="text-button" onClick={()=>change('review',undefined)}>Clear attempt filter</button></div></div>}
     {suits&&<div className="subject-grid select-subjects">{ids.map((id,i)=>{const Icon=subjectIcons[id];return <button key={id} className={'card subject-card '+(settings.subject===id?'chosen':'')} aria-pressed={settings.subject===id} onClick={()=>change('subject',settings.subject===id?'':id)}><div className={'icon-box '+['sky','violet','orange','mint'][i]}><Icon size={21}/></div><strong>{subjectShort[id]}</strong><span>{subjectDetails[id]}</span><small>{data.inventory.filter(r=>r.subject===id).reduce((n,r)=>n+r.count,0)} published</small></button>;})}</div>}
-    <div className="card panel narrow-panel"><h2>Configure session</h2><form className="form-grid" onSubmit={async e=>{e.preventDefault();setBusy(true);try{await start(settings);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}>
+    <div className="card panel narrow-panel"><h2>{kind==='revision'?'Custom MCQ review':'Configure session'}</h2><form className="form-grid" onSubmit={async e=>{e.preventDefault();setBusy(true);try{await start(settings);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}>
       <label>Subject<select aria-label="Subject" value={settings.subject} disabled={kind==='defence'} onChange={e=>change('subject',e.target.value)}><option value="">Mixed subjects</option>{ids.map(id=><option value={id} key={id}>{data.subjects[id]}</option>)}</select></label>
       <label>Topic<select aria-label="Topic" value={settings.topic} disabled={kind==='defence'} onChange={e=>change('topic',e.target.value)}><option value="">All topics</option>{[...new Set(topicRows.map(t=>t[0]))].sort().map(t=><option key={t}>{t}</option>)}</select></label>
       <label>Subtopic<select aria-label="Subtopic" value={settings.subtopic} onChange={e=>change('subtopic',e.target.value)}><option value="">All subtopics</option>{subtopics.map(t=><option key={t}>{t}</option>)}</select></label>
@@ -40,21 +40,10 @@ export function PracticePage({data,initial,start,back,kind='practice'}:{data:Das
       {settings.reason&&<p className="full">Mistake reason · {settings.reason}</p>}
       <label>Question count<input type="number" min="1" max="100" list="practice-counts" value={settings.count||''} required onChange={e=>change('count',Number(e.target.value))}/><datalist id="practice-counts">{[5,10,20,25,50,100].map(n=><option key={n} value={n}/>)}</datalist></label>
       {mode==='timed' && settings.count>0&&<p className="full">Time limit · {duration(Math.round(settings.count*data.blueprint.duration*60/data.blueprint.count))} at full mock pace.</p>}
-      <div className="full"><p className="notice" role="status">{countError|| (count===null?'Checking inventory…':count.count+' eligible questions across '+count.patterns+' patterns or standalone items'+(settings.count>count.count?' · Reduce the count or broaden the filters.':'.'))}</p>{error&&<p role="alert" className="error">{error}</p>}<div className="actions"><button className="primary" disabled={busy||count===null||settings.count>count.count||settings.count<1}>{busy?'Starting…':'Start session'}</button>{kind==='revision'&&<button type="button" className="secondary" onClick={back}>Open mistake notebook</button>}</div></div>
+      <div className="full"><p className="notice" role="status">{countError|| (count===null?'Checking inventory…':count.count+' eligible questions across '+count.patterns+' patterns or standalone items'+(settings.count>count.count?' · Reduce the count or broaden the filters.':'.'))}</p>{error&&<p role="alert" className="error">{error}</p>}<div className="actions"><button className="primary" disabled={busy||count===null||settings.count>count.count||settings.count<1}>{busy?'Starting…':'Start session'}</button></div></div>
     </form></div>
-    {kind==='revision'&&<RecallCards data={data}/>}
     {kind==='examstyle'&&<ExamPaperAnalysis data={data}/>}
   </>;
-}
-function RecallCards({data}:{data:Dash}) {
-  const [index,setIndex]=useState(0),[revealed,setRevealed]=useState(false);
-  const cards=[
-    {prompt:'Which constitutional remedy can be invoked directly in the Supreme Court to enforce fundamental rights?',answer:'Article 32 guarantees the right to move the Supreme Court for enforcement of fundamental rights.',url:'https://www.legislative.gov.in/static/uploads/2025/08/b9a933fb88c0a5afba254256bc55a3f0.pdf'},
-    {prompt:'What is the raw marks change between leaving a question blank and answering it correctly?',answer:'Three marks. A blank earns zero and a correct answer earns three.',url:data.research.notification},
-    ...data.research.affairs.map(fact=>({prompt:fact.prompt??'Recall a key fact about '+fact.title+'.',answer:fact.summary,url:fact.url}))
-  ];
-  const card=cards[index];
-  return <div className="card panel narrow-panel"><h2>Quick recall cards</h2><p>{card.prompt}</p>{revealed&&<div className="explanation"><p>{card.answer}</p><a href={card.url}>Reference</a></div>}<div className="actions"><button className="secondary" onClick={()=>setRevealed(!revealed)}>{revealed?'Hide answer':'Reveal answer'}</button><button className="text-button" onClick={()=>{setIndex((index+1)%cards.length);setRevealed(false);}}>Next card</button></div></div>;
 }
 export function Curriculum({data:d,practice,go,task,diagnostic,open,initial}:{initial?:Subject;diagnostic:()=>Promise<void>;open:(id:string)=>void;data:Dash;practice:(s:Partial<Practice>)=>void;go:(p:string)=>void;task:(task:Task,done:boolean)=>Promise<void>}) {
   const [subject,setSubject]=useState<Subject>(initial??d.profile.priority), [error,setError]=useState(''),[saving,setSaving]=useState('');

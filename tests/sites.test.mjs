@@ -76,6 +76,12 @@ test('Worker boots a fresh database, loads all practice packs and preserves asse
   assert.equal(guest.status,200);
   let token=guest.headers.get('Set-Cookie').match(/afcat_sid=([^;]+)/)[1];
   const call=(action,payload)=>store().api(action,payload,token);
+  const card={key:data.cards.newsKeys[0],recalled:true};
+  const ratings=await Promise.all(Array.from({length:3},()=>call('card',card)));
+  assert.ok(ratings.every(r=>r.stage===1));
+  assert.equal((await call('dashboard')).cards.progress.length,1);
+  await assert.rejects(call('card',{key:'news|missing',recalled:false}),/unavailable/);
+  await assert.rejects(call('card',{...card,recalled:false}),/already scheduled/);
   const practice=await call('start',{subject:'ga',topic:'Indian Polity',count:5});
   const signup=await call('signup',{name:'Asha',email:'asha@example.test',password:'example test password'});
   assert.equal(signup.value.ok,true);

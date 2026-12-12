@@ -1,3 +1,4 @@
+import { readCardProgress, cardRequest, rateCard } from '../shared/cards.mjs';
 import { validateAffair, installAffairsSql, affair } from '../shared/affairs.mjs';
 import { dateKey } from '../shared/calendar.mjs';
 import { candidates, savePlan, selection, sessionPlan } from '../shared/selection.mjs';
@@ -69,7 +70,7 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
   if(filename!==':memory:') mkdirSync(dirname(filename),{recursive:true,mode:0o700});
   const db=new DatabaseSync(filename);
   db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;');
-  for(const migration of ['001','002','003']) db.exec(readFileSync(new URL('../migrations/'+migration+'.sql',import.meta.url),'utf8'));
+  for(const migration of ['001','002','003','004']) db.exec(readFileSync(new URL('../migrations/'+migration+'.sql',import.meta.url),'utf8'));
   const get=(sql,...args)=>db.prepare(sql).get(...args);
   const all=(sql,...args)=>db.prepare(sql).all(...args);
   const run=(sql,...args)=>db.prepare(sql).run(...args);
@@ -355,6 +356,14 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
       run('UPDATE users SET profile=? WHERE id=?',encode(profile),user.id);
       return {ok:true};
     }
+    if(action==='card')return tx(()=>{
+      const rating=cardRequest(input,taxonomy);
+      const previous=get(readCardProgress+' AND card_key=?',user.id,rating.key);
+      const exists=rating.note===null || get('SELECT 1 FROM affairs WHERE id=?',rating.note);
+      const {mutation,progress}=rateCard(user.id,rating,previous,exists,clock());
+      if(mutation)run(...mutation);
+      return progress;
+    });
     if(action==='task')return tx(()=>{
       const now=clock();
       run(...taskMutation(input,user.id,dateKey(now),dashboard(user,now).tasks));

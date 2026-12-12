@@ -1,3 +1,4 @@
+import { readCardProgress } from './cards.mjs';
 import { challenges, challengeKey, dateKey } from './calendar.mjs';
 import { historyRow } from './study.mjs';
 import { createPlan } from './planner.mjs';
@@ -21,10 +22,11 @@ export function dashboardQueries(userId,now) {
     historical:[`SELECT body->>'source' AS source,body->>'year' AS year,body->>'cycle' AS cycle,classification,COUNT(*) AS count
       FROM published_questions WHERE classification IN ('OFFICIAL_PREVIOUS_YEAR','LICENSED_PREVIOUS_YEAR','MEMORY_BASED_RECONSTRUCTION')
       AND ${eligible} GROUP BY source,year,cycle,classification ORDER BY year DESC,cycle DESC`,today],
-    affairs:["SELECT body FROM affairs ORDER BY body->>'event' DESC,id"]
+    affairs:["SELECT id,body FROM affairs ORDER BY body->>'event' DESC,id"]
   };
   if(!userId)return queries;
   return {...queries,
+    cards:[readCardProgress,userId],
     activity:[`SELECT date(finished/1000,'unixepoch','+330 minutes') AS day,
       SUM(result->>'correct') AS correct,SUM(result->>'incorrect') AS incorrect,
       SUM(COALESCE(result->>'activeSeconds',
@@ -94,13 +96,14 @@ export function dashboardView(rows,{user,now,defaults,taxonomy,subjects,research
   const recalls=rows.recalls??[];
   const due=recalls.reduce((sum,row)=>sum+row.due,0);
   const baseline=rows.baseline?.length?historyRow(rows.baseline[0]):null;
-  const plan=createPlan({profile,taxonomy,topics,inventory,days,recalls,baseline,
+  const plan=createPlan({profile,taxonomy,topics,inventory,days,recalls,baseline,cards:rows.cards??[],
     drills:rows.drills??[],completed:rows.completedTasks??[],today:dateKey(now)});
   const assignments=challenges.map(c=>{
     const saved=rows.challenges?.find(s=>s.title===challengeKey(c.title,now));
     return {...c,attempt:saved?historyRow(saved):null};
   });
-  return {profile,account,subjects,taxonomy,blueprint,days,count,inventory,due,recalls,streak,totals,week,assignments,
+  const cards={today:dateKey(now),newsKeys:rows.affairs.map(r=>'news|'+r.id),progress:rows.cards??[]};
+  return {profile,account,subjects,cards,taxonomy,blueprint,days,count,inventory,due,recalls,streak,totals,week,assignments,
     topics,weakPatterns,...plan,latest,mocks,baseline,resume:rows.unfinished?.[0]?.id??null,
     recentCompleted:(rows.completed??[]).map(historyRow),history:(rows.history??[]).map(historyRow),
     historical:rows.historical,research:{...research,affairs:rows.affairs.map(r=>JSON.parse(r.body))}};

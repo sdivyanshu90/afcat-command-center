@@ -1,3 +1,4 @@
+import { readCardProgress, cardRequest, rateCard } from '../shared/cards.mjs';
 import { validateAffair } from '../shared/affairs.mjs';
 import { dateKey } from '../shared/calendar.mjs';
 import { candidates, savePlan, selection, sessionPlan } from '../shared/selection.mjs';
@@ -354,6 +355,14 @@ export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,a
       await learnerTx(user.id,async ()=>run('UPDATE users SET profile=? WHERE id=?',encode(profile),user.id));
       return {ok:true};
     }
+    if(action==='card')return learnerTx(user.id,async ()=>{
+      const rating=cardRequest(input,taxonomy);
+      const previous=await get(readCardProgress+' AND card_key=?',user.id,rating.key);
+      const exists=rating.note===null || await get('SELECT 1 FROM affairs WHERE id=?',rating.note);
+      const {mutation,progress}=rateCard(user.id,rating,previous,exists,clock());
+      if(mutation)run(...mutation);
+      return progress;
+    });
     if(action==='task')return learnerTx(user.id,async ()=>{
       const now=clock(), current=await userFor(token);
       if(!current)fail(401,'Sign in to save your plan.');
