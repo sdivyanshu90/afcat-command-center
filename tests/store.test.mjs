@@ -427,3 +427,17 @@ test('mentor keeps the published answer separate, uses consent and falls back on
   assert.equal(timed.drill.count,3);
   assert.equal(calls,1);
 });
+
+test('an editorial selection cannot silently approve a replacement draft',t=>{
+  const {editor}=fixture(t),admin=editor();
+  assert.equal(admin('import',{entries:[sample]}).imported,1);
+  const [original]=admin('inventory',{state:'draft'}).records;
+  const {id,version,state}=original;
+  admin('edit',{id,version,entry:{...sample,explanation:'An amended worked answer needing review.'}});
+  assert.throws(()=>admin('transition',{ids:[id],expected:[{id,version,state}],state:'validated'}),/current version/);
+  assert.equal(admin('inventory',{state:'draft'}).records[0].version,2);
+  const expected=[{id,version:2,state:'draft'}];
+  assert.equal(admin('transition',{ids:[id],expected,state:'validated'}).updated,1);
+  assert.throws(()=>admin('transition',{ids:[id],expected,state:'review'}),/current version/);
+  assert.equal(admin('import',{entries:[{...sample,prompt:'An invalid chronology for a dated question.',verifiedOn:'2026-01-09',reviewBy:'2026-01-01'}]}).imported,0);
+});

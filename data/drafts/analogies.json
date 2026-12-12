@@ -1,0 +1,210 @@
+[
+  {
+    "difficulty": "Easy",
+    "first": "Oar",
+    "second": "row",
+    "third": "pedal",
+    "correct": "cycle",
+    "alternatives": [
+      "float",
+      "sail",
+      "walk"
+    ],
+    "explanation": "The first word names an object used to perform the second action. An oar helps a person row, and a pedal helps a person cycle."
+  },
+  {
+    "difficulty": "Easy",
+    "first": "Caterpillar",
+    "second": "butterfly",
+    "third": "tadpole",
+    "correct": "frog",
+    "alternatives": [
+      "fish",
+      "lizard",
+      "turtle"
+    ],
+    "explanation": "The two pairs connect a juvenile form with its adult animal. A tadpole develops into a frog."
+  },
+  {
+    "difficulty": "Easy",
+    "first": "Glove",
+    "second": "hand",
+    "third": "sock",
+    "correct": "foot",
+    "alternatives": [
+      "shoe",
+      "cotton",
+      "palm"
+    ],
+    "explanation": "Each first word is an item worn over the body part in the second position. A sock covers the foot as a glove covers the hand."
+  },
+  {
+    "difficulty": "Easy",
+    "first": "Chapter",
+    "second": "book",
+    "third": "stanza",
+    "correct": "poem",
+    "alternatives": [
+      "rhyme",
+      "letter",
+      "phrase"
+    ],
+    "explanation": "A chapter is a division of a book. A stanza is a division of a poem. The direction is from the part to the whole."
+  },
+  {
+    "difficulty": "Easy",
+    "first": "Orchard",
+    "second": "fruit trees",
+    "third": "aviary",
+    "correct": "birds",
+    "alternatives": [
+      "bees",
+      "fish",
+      "horses"
+    ],
+    "explanation": "Each pair identifies a place and what is kept or grown there. An aviary is an enclosure for birds."
+  },
+  {
+    "difficulty": "Easy",
+    "first": "Thermometer",
+    "second": "temperature",
+    "third": "barometer",
+    "correct": "atmospheric pressure",
+    "alternatives": [
+      "wind speed",
+      "rainfall",
+      "humidity"
+    ],
+    "explanation": "The instrument is paired with the quantity it measures. A barometer measures atmospheric pressure."
+  },
+  {
+    "difficulty": "Medium",
+    "first": "Optimistic",
+    "second": "pessimistic",
+    "third": "extravagant",
+    "correct": "frugal",
+    "alternatives": [
+      "wasteful",
+      "generous",
+      "lavish"
+    ],
+    "explanation": "The first pair expresses opposing tendencies. In spending, frugal is the opposite of extravagant. Lavish and wasteful point in the same direction as extravagant."
+  },
+  {
+    "difficulty": "Medium",
+    "first": "Flock",
+    "second": "sheep",
+    "third": "shoal",
+    "correct": "fish",
+    "alternatives": [
+      "cattle",
+      "bees",
+      "wolves"
+    ],
+    "explanation": "The first term is a conventional collective noun for the second. A group of fish can be called a shoal."
+  },
+  {
+    "difficulty": "Medium",
+    "first": "Manuscript",
+    "second": "proofread",
+    "third": "equation",
+    "correct": "solve",
+    "alternatives": [
+      "calculate",
+      "count",
+      "measure"
+    ],
+    "explanation": "Pair an object with the conventional action used to deal with it. One proofreads a manuscript and solves an equation. A person calculates a value and measures a quantity."
+  },
+  {
+    "difficulty": "Medium",
+    "first": "Drought",
+    "second": "water",
+    "third": "famine",
+    "correct": "food",
+    "alternatives": [
+      "land",
+      "heat",
+      "migration"
+    ],
+    "explanation": "Each condition involves an acute shortage of the resource in the second position. A famine involves food scarcity."
+  },
+  {
+    "difficulty": "Medium",
+    "first": "Brittle",
+    "second": "break",
+    "third": "flexible",
+    "correct": "bend",
+    "alternatives": [
+      "melt",
+      "shatter",
+      "rust"
+    ],
+    "explanation": "The adjective describes how a material tends to respond to a force. A brittle material breaks easily, while a flexible material bends easily."
+  },
+  {
+    "difficulty": "Medium",
+    "first": "Applause",
+    "second": "approval",
+    "third": "jeering",
+    "correct": "disapproval",
+    "alternatives": [
+      "amusement",
+      "silence",
+      "gratitude"
+    ],
+    "explanation": "The action expresses the attitude that follows it. Jeering signals disapproval or derision, matching the relation between applause and approval."
+  },
+  {
+    "difficulty": "Hard",
+    "first": "Prologue",
+    "second": "opening",
+    "third": "epilogue",
+    "correct": "conclusion",
+    "alternatives": [
+      "conflict",
+      "dedication",
+      "climax"
+    ],
+    "explanation": "A prologue introduces the work. An epilogue supplies its closing section. A climax is a turning point and may occur before the ending."
+  },
+  {
+    "difficulty": "Hard",
+    "first": "Reticent",
+    "second": "speech",
+    "third": "abstemious",
+    "correct": "consumption",
+    "alternatives": [
+      "argument",
+      "movement",
+      "thought"
+    ],
+    "explanation": "Each adjective conveys restraint in the activity named. Reticence concerns speaking, and abstemiousness concerns consumption, especially of food or drink."
+  },
+  {
+    "difficulty": "Hard",
+    "first": "Parsimony",
+    "second": "money",
+    "third": "taciturnity",
+    "correct": "words",
+    "alternatives": [
+      "sleep",
+      "time",
+      "effort"
+    ],
+    "explanation": "Parsimony describes extreme reluctance to spend money. Taciturnity describes speaking very little. In both pairs the second word names what is used sparingly."
+  },
+  {
+    "difficulty": "Hard",
+    "first": "Eulogy",
+    "second": "praise",
+    "third": "diatribe",
+    "correct": "denunciation",
+    "alternatives": [
+      "persuasion",
+      "reconciliation",
+      "gratitude"
+    ],
+    "explanation": "Each form of speech or writing is linked to its characteristic purpose. A diatribe conveys strong criticism or denunciation."
+  }
+]

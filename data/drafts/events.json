@@ -1,0 +1,189 @@
+[
+  {
+    "event": "India retains the men’s T20 title",
+    "difficulty": "Easy",
+    "prompt": "How did India win the 2026 ICC Men’s T20 World Cup final in Ahmedabad?",
+    "correct": "By 96 runs",
+    "alternatives": [
+      "By 76 runs",
+      "By 6 wickets",
+      "By 8 wickets"
+    ]
+  },
+  {
+    "event": "International Day of Yoga in Kolkata",
+    "difficulty": "Easy",
+    "prompt": "The national observance of International Day of Yoga on 21 June 2026 took place on Red Road in which city?",
+    "correct": "Kolkata",
+    "alternatives": [
+      "Ranchi",
+      "Chennai",
+      "Bhubaneswar"
+    ]
+  },
+  {
+    "event": "Earth Sciences Secretary announced",
+    "difficulty": "Medium",
+    "prompt": "In August 2026, Dr Srinivasa Kumar Tummala was announced as Secretary of which Union ministry?",
+    "correct": "Earth Sciences",
+    "alternatives": [
+      "Environment, Forest and Climate Change",
+      "Jal Shakti",
+      "New and Renewable Energy"
+    ]
+  },
+  {
+    "event": "Independence Day honours for IAF personnel",
+    "difficulty": "Medium",
+    "prompt": "Which pair featured in the Indian Air Force gallantry awards list released on the eve of Independence Day 2026?",
+    "correct": "Shaurya Chakra and Vayu Sena Medal",
+    "alternatives": [
+      "Kirti Chakra and Sena Medal",
+      "Ashoka Chakra and Nau Sena Medal",
+      "Maha Vir Chakra and Vir Chakra"
+    ]
+  },
+  {
+    "event": "New Delhi BRICS Summit",
+    "difficulty": "Medium",
+    "prompt": "Which edition of the BRICS leaders’ summit opened in New Delhi on 12 September 2026?",
+    "correct": "18th",
+    "alternatives": [
+      "16th",
+      "17th",
+      "19th"
+    ]
+  },
+  {
+    "event": "COP31 host agreement",
+    "difficulty": "Medium",
+    "prompt": "Which city was designated as the COP31 venue under the 2026 host agreement with Türkiye?",
+    "correct": "Antalya",
+    "alternatives": [
+      "Ankara",
+      "Istanbul",
+      "Izmir"
+    ]
+  },
+  {
+    "event": "Asian Games in Aichi and Nagoya",
+    "difficulty": "Medium",
+    "prompt": "How many of India’s 21 gold medals at the 2026 Aichi-Nagoya Asian Games came from archery?",
+    "correct": "Five",
+    "alternatives": [
+      "Two",
+      "Four",
+      "Seven"
+    ]
+  },
+  {
+    "event": "Air Force Day at Hindan",
+    "difficulty": "Easy",
+    "prompt": "At which Air Force Station was the Indian Air Force’s 94th anniversary commemorated in October 2026?",
+    "correct": "Hindan",
+    "alternatives": [
+      "Tambaram",
+      "Jodhpur",
+      "Yelahanka"
+    ]
+  },
+  {
+    "event": "Constitution Day 2026",
+    "difficulty": "Easy",
+    "prompt": "Constitution Day on 26 November 2026 commemorated which event in 1949?",
+    "correct": "Adoption of the Constitution",
+    "alternatives": [
+      "Inauguration of the Supreme Court",
+      "First sitting of the Constituent Assembly",
+      "Commencement of the entire Constitution"
+    ]
+  },
+  {
+    "event": "ISRO Academia Day and RESPOND",
+    "difficulty": "Medium",
+    "prompt": "ISRO’s Academia Day in Bengaluru in November 2026 marked 50 years of which programme?",
+    "correct": "RESPOND",
+    "alternatives": [
+      "YUVIKA",
+      "START",
+      "UNNATI"
+    ]
+  },
+  {
+    "event": "India International Trade Fair",
+    "difficulty": "Medium",
+    "prompt": "At the 45th India International Trade Fair in 2026, which ministry won gold in the ministries and government organisations category?",
+    "correct": "Micro, Small and Medium Enterprises",
+    "alternatives": [
+      "Rural Development",
+      "Textiles",
+      "Food Processing Industries"
+    ]
+  },
+  {
+    "event": "DRDO leadership appointment",
+    "difficulty": "Medium",
+    "prompt": "Which organisation did Dr Jagannath Nayak take charge of as Chairman on 2 December 2026?",
+    "correct": "DRDO",
+    "alternatives": [
+      "ISRO",
+      "Atomic Energy Commission",
+      "University Grants Commission"
+    ]
+  },
+  {
+    "event": "India and Tanzania hold joint committee talks",
+    "difficulty": "Medium",
+    "prompt": "Which African country participated with India in the fifth Joint Defence Cooperation Committee meeting in Jaipur in December 2026?",
+    "correct": "Tanzania",
+    "alternatives": [
+      "Kenya",
+      "Mozambique",
+      "Ghana"
+    ]
+  },
+  {
+    "event": "National awards for disability inclusion",
+    "difficulty": "Easy",
+    "prompt": "On which date in December 2026 did the President present the national awards for empowering persons with disabilities?",
+    "correct": "3 December",
+    "alternatives": [
+      "5 December",
+      "10 December",
+      "18 December"
+    ]
+  },
+  {
+    "event": "Navy Day ceremony in New Delhi",
+    "difficulty": "Medium",
+    "prompt": "Which building in New Delhi hosted the Navy Day Ceremonial Divisions on 4 December 2026?",
+    "correct": "Nausena Bhawan",
+    "alternatives": [
+      "Vigyan Bhawan",
+      "Bharat Mandapam",
+      "Rashtrapati Bhavan"
+    ]
+  },
+  {
+    "event": "Khelo India sports academy conclave",
+    "difficulty": "Medium",
+    "prompt": "What target for accredited academies within two years was announced at the December 2026 Khelo India sports academy conclave?",
+    "correct": "1,000",
+    "alternatives": [
+      "500",
+      "750",
+      "1,500"
+    ]
+  },
+  {
+    "event": "India International Science Festival outreach",
+    "difficulty": "Medium",
+    "prompt": "The national outreach launch for the 12th India International Science Festival took place on 9 December 2026 in which city?",
+    "correct": "Chennai",
+    "alternatives": [
+      "Pune",
+      "Hyderabad",
+      "Bengaluru"
+    ]
+  }
+]

@@ -1,3 +1,5 @@
+import { normalize, short, question, profileSchema, defaults, initial, transitions, reviewSelection } from '../shared/editorial.mjs';
+import { draftCollections, draftSchema, prepareDrafts } from '../shared/drafts.mjs';
 import { mentorRequest, tutor } from '../shared/mentor.mjs';
 import { readCardProgress, cardRequest, rateCard } from '../shared/cards.mjs';
 import { validateAffair } from '../shared/affairs.mjs';
@@ -17,30 +19,7 @@ import analysis from '../data/exam-analysis.json' with {type:'json'};
 import taxonomy from '../data/curriculum.json' with {type:'json'};
 const research={...researchFile,papers:[...researchFile.papers,...archive,...earlyArchive],analysis};
 const subjects={ ga:'General Awareness', en:'Verbal Ability in English', num:'Numerical Ability', rea:'Reasoning and Military Aptitude' };
-const classifications = ['OFFICIAL_PREVIOUS_YEAR','OFFICIAL_MODEL','LICENSED_PREVIOUS_YEAR','MEMORY_BASED_RECONSTRUCTION','ORIGINAL_AFCAT_STYLE','TREND_INFORMED_PRACTICE'];
-const short = z.string().trim().min(1).max(200);
-const httpUrl = z.string().url().refine(url => /^https?:\/\//i.test(url), 'Use an HTTP or HTTPS URL');
-const question = z.object({
-  subject:z.enum(['ga','en','num','rea']), topic:short, subtopic:short, prompt:z.string().trim().min(12).max(5000),
-  options:z.array(z.string().trim().min(1).max(650)).length(4), answer:z.number().int().min(0).max(3),
-  explanation:z.string().trim().min(20).max(3500), difficulty:z.enum(['Easy','Medium','Hard']),
-  source:z.string().trim().min(4).max(800), diagram:z.string().max(3000).optional(), hint:z.string().max(700).optional(),
-  objective:short.optional(), style:short.optional(), family:z.string().trim().min(1).max(100).optional(),
-  concept:short.optional(), variantGroup:short.optional(), mockEligible:z.boolean().optional(), references:z.array(httpUrl).max(6).optional(), classification:z.enum(classifications).default('ORIGINAL_AFCAT_STYLE'),
-  year:z.number().int().min(2000).max(2100).optional(), cycle:z.enum(['01','02']).optional(), permission:short.optional(),
-  number:z.number().int().positive().optional(), verifiedOn:z.string().date().optional(), reviewBy:z.string().date().optional()
-}).superRefine((q, ctx) => {
-  const reject = message => ctx.addIssue({code:'custom',message});
-  if (new Set(q.options.map(normalize)).size !== 4) reject('Options must be distinct.');
-  if (!taxonomy[q.subject].some(([name]) => name === q.topic)) reject('Topic must belong to the subject taxonomy.');
-  if (['OFFICIAL_PREVIOUS_YEAR','LICENSED_PREVIOUS_YEAR','MEMORY_BASED_RECONSTRUCTION'].includes(q.classification) && (!q.year || !q.cycle || !q.permission)) reject('Historical content requires year, cycle and publication permission.');
-  if (q.classification === 'OFFICIAL_MODEL' && !q.permission) reject('Model content requires publication permission.');
-});
-const profileSchema = z.object({name:z.string().trim().min(1).max(60),level:z.enum(['Beginner','Intermediate','Advanced']),minutes:z.number().int().min(15).max(480),priority:z.enum(['ga','en','num','rea']),scope:z.enum(['priority','all']),target:z.number().int().min(0).max(300).nullable(),confidence:z.partialRecord(z.enum(['ga','en','num','rea']),z.number().int().min(1).max(5)).default({})});
-const defaults = {name:'Cadet',level:'Beginner',minutes:180,priority:'ga',scope:'priority',target:null,confidence:{}};
-const initial = {label:'AFCAT 01/2027',date:'2027-01-31',duration:120,count:100,correct:3,wrong:-1,blank:0,split:{ga:30,en:25,num:20,rea:25}};
 const day = 86_400_000;
-function normalize(value) { return value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim(); }
 const bytes=new TextEncoder();
 const hex=value=>Array.from(new Uint8Array(value),n=>n.toString(16).padStart(2,'0')).join('');
 const digest=async value=>hex(await crypto.subtle.digest('SHA-256',bytes.encode(value)));
@@ -203,12 +182,11 @@ export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,a
     const rows=await readMany(queries);
     return dashboardView(rows,{user,now,defaults,taxonomy,subjects,research,mentorAvailable:Boolean(aiKey)});
   }
-  const transitions={draft:['validated','rejected'],validated:['review','rejected'],review:['verified','rejected'],verified:['published','rejected'],published:['unpublished'],unpublished:['review'],rejected:['draft']};
   async function adminInventory(input) {
     const {page,query,state}=z.object({page:z.number().int().min(0).max(5000).default(0),query:z.string().max(200).default(''),state:z.enum(['',...Object.keys(transitions)]).default('')}).parse(input);
     const like='%'+query+'%', args=[state,state,like,like,like];
     const where="WHERE (?='' OR state=?) AND (json_extract(body,'$.prompt') LIKE ? OR topic LIKE ? OR id LIKE ?)";
-    return {records:(await all('SELECT id,version,state,changed,body,(SELECT version FROM retained_publications r WHERE r.id=questions.id) AS retained FROM questions '+where+' ORDER BY changed DESC,id LIMIT 30 OFFSET ?',...args,page*30)).map(r=>({...decode(r.body),state:r.state,changed:r.changed,retained:r.retained})),
+    return {draftCollections,records:(await all('SELECT id,version,state,changed,body,(SELECT version FROM retained_publications r WHERE r.id=questions.id) AS retained FROM questions '+where+' ORDER BY changed DESC,id LIMIT 30 OFFSET ?',...args,page*30)).map(r=>({...decode(r.body),state:r.state,changed:r.changed,retained:r.retained})),
       count:(await get('SELECT COUNT(*) AS n FROM questions '+where,...args)).n,totals:(await all('SELECT state,subject,classification,topic,COUNT(*) AS count FROM questions GROUP BY state,subject,classification,topic')),
       jobs:(await all('SELECT * FROM jobs ORDER BY created DESC LIMIT 10')).map(x=>({...x,summary:decode(x.summary)})),reports:(await all('SELECT * FROM reports WHERE resolved=0 ORDER BY created DESC LIMIT 100'))};
   }
@@ -246,14 +224,9 @@ export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,a
     return summary;
   }
   async function transition(user,input) {
-    const {id,ids,state,notes}=z.object({id:short.optional(),ids:z.array(short).max(500).optional(),state:z.enum(Object.keys(transitions)),notes:z.string().trim().max(2000).default('')}).parse(input);
-    const selected=[...new Set(ids??(id?[id]:[]))];
-    if(!selected.length) fail(400,'Select at least one question.');
-    if(['verified','rejected'].includes(state)&&!notes) fail(400,'Record the basis for this review.');
+    const {selected,state,notes,validate}=reviewSelection(input);
     const packed=encode(selected);
-    const rows=await all('SELECT id,state,body FROM questions WHERE id IN (SELECT value FROM json_each(?))',packed);
-    if(rows.length!==selected.length || rows.some(row=>!transitions[row.state].includes(state))) fail(409,'A selected question cannot move to '+state+'.');
-    if(state==='validated') for(const row of rows) question.parse(decode(row.body));
+    validate(await all('SELECT id,version,state,body FROM questions WHERE id IN (SELECT value FROM json_each(?))',packed));
     run('UPDATE questions SET state=?,changed=? WHERE id IN (SELECT value FROM json_each(?))',state,clock(),packed);
     run('INSERT INTO editorial_log(actor,entity,action,notes,created) SELECT ?,value,?,?,? FROM json_each(?)',user.id,state,notes,clock(),packed);
     return {updated:selected.length};
@@ -270,22 +243,10 @@ export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,a
     }).filter(x=>x.similarity>=0.42).sort((a,b)=>b.similarity-a.similarity).slice(0,12);
   }
   async function generate(user,input) {
-    const {count,topic}=z.object({count:z.number().int().min(1).max(30),topic:z.enum(['Averages and Percentages','Time and Work','Ratio and Proportion'])}).parse(input);
-    const records=Array.from({length:count},()=>{
-      const a=4+Math.floor(Math.random()*25),b=3+Math.floor(Math.random()*13);
-      const draft=topic==='Averages and Percentages'?{
-        prompt:'A producer originally packs '+a*20+' items per day. Output rises by '+b*5+'%. How many items are now packed per day?',
-        answer:a*(20+b),errors:[a*20+b,a*(20-b),a*(21+b)],detail:'The increase is '+a*b+' items, so the new output is '+a*(20+b)+'.',subtopic:'Percentage Change'
-      }:topic==='Time and Work'?{
-        prompt:'A crew completes 1/'+a+' of a job each day. What percentage of the entire job does it complete in '+(1+b%Math.min(5,a-1))+' days, rounded to one decimal place?',
-        answer:Math.round((1+b%Math.min(5,a-1))*1000/a)/10,subtopic:'Work Rates'
-      }:{
-        prompt:'The ratio of blue to white folders is '+a+' to 1. Together there are '+(a+1)*b+' folders. How many are blue?',
-        answer:a*b,errors:[a*(b+1),b,(a+1)*b],detail:'There are '+(a+1)+' equal parts. Each holds '+b+' folders, and '+a+' of those parts are blue.',subtopic:'Part to Whole'
-      };
-      const options=shuffle([draft.answer,...(draft.errors??[draft.answer+2,draft.answer+5,draft.answer-2])].map(String));
-      return {subject:'num',topic,subtopic:draft.subtopic,prompt:draft.prompt,options,answer:options.indexOf(String(draft.answer)),explanation:draft.detail??('Multiply the daily fraction by the number of days, then multiply by 100. To one decimal place the result is '+draft.answer+'%.'),difficulty:'Medium',source:research.notification,classification:'ORIGINAL_AFCAT_STYLE',style:'Short numerical application'};
-    });
+    const settings=draftSchema.parse(input),{topic}=settings;
+    const existing=await all("SELECT body->>'prompt' AS prompt FROM questions WHERE topic=?",topic);
+    const retained=await all(retainedPromptsSql);
+    const records=prepareDrafts(settings,[...existing,...retained],shuffle,normalize);
     const summary=(await batch(user,records));
     run('INSERT INTO jobs VALUES(?,?,?,?,?)',randomUUID(),user.id,'generation',encode({topic,...summary}),clock());
     return summary;

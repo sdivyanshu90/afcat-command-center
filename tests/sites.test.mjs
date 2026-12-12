@@ -120,6 +120,24 @@ test('Worker boots a fresh database, loads all practice packs and preserves asse
   }))},admin);
   assert.equal(imported.imported,500);
   assert.equal((await adminStore().api('inventory',{state:'draft'},admin)).count,500);
+  const editorCall=(action,body)=>adminStore().api(action,body,admin);
+  const ids=sql.prepare("SELECT id FROM questions WHERE state='draft' ORDER BY id").all().map(r=>r.id);
+  assert.equal(ids.length,500);
+  await assert.rejects(editorCall('transition',{id:ids[0],state:'validated',
+    expected:[{id:ids[0],version:2,state:'draft'}]}),/current version/);
+  let old='draft';
+  for(const state of ['validated','review','verified','published']){
+    const result=await editorCall('transition',{ids,state,notes:'Batch fixtures reviewed for the worker test.',
+      expected:ids.map(id=>({id,version:1,state:old}))});
+    assert.equal(result.updated,500);old=state;
+  }
+  assert.equal((await call('dashboard')).count,17583);
+  assert.equal((await editorCall('generate',{topic:'Personalities',count:12})).imported,12);
+  await assert.rejects(editorCall('generate',{topic:'Personalities',count:1}),/Only 0 unused/);
+  assert.equal((await call('dashboard')).count,17583);
+  // Keep the following selection checks on the shipped inventory.
+  await editorCall('transition',{ids,state:'unpublished'});
+  assert.equal((await call('dashboard')).count,17083);
   const {checkStudyWorkflows,checkAutosave,checkTimeAndOrder,checkPlanning,checkRetries}=await import('./study-workflows.mjs');
   const learner=(await store().api('guest')).cookie;
   await checkPlanning({call:(a,b)=>store().api(a,b,learner),advance:ms=>{time+=ms;},lookup:item=>{

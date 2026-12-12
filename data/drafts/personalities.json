@@ -1,0 +1,146 @@
+[
+  {
+    "source": "https://www.isro.gov.in/sarabhaiformer.html",
+    "difficulty": "Medium",
+    "prompt": "Who founded the Physical Research Laboratory in Ahmedabad shortly after India became independent?",
+    "correct": "Vikram Sarabhai",
+    "alternatives": [
+      "Homi J. Bhabha",
+      "Meghnad Saha",
+      "Satish Dhawan"
+    ],
+    "explanation": "Vikram Sarabhai founded the laboratory on 11 November 1947. The Ahmedabad institution is the key clue."
+  },
+  {
+    "source": "https://www.isro.gov.in/SatishDhawan.html",
+    "difficulty": "Medium",
+    "prompt": "Which scientist succeeded Vikram Sarabhai as ISRO Chairman in 1972?",
+    "correct": "Satish Dhawan",
+    "alternatives": [
+      "U. R. Rao",
+      "K. Kasturirangan",
+      "G. Madhavan Nair"
+    ],
+    "explanation": "Satish Dhawan assumed the chair in 1972 and held it until 1984. Check both the succession and the year."
+  },
+  {
+    "source": "https://www.presidentofindia.gov.in/dr-rajendra-prasad-served-profile",
+    "difficulty": "Easy",
+    "prompt": "Who presided over India’s Constituent Assembly and later became the first President of the Republic?",
+    "correct": "Rajendra Prasad",
+    "alternatives": [
+      "S. Radhakrishnan",
+      "B. R. Ambedkar",
+      "Zakir Husain"
+    ],
+    "explanation": "Rajendra Prasad was elected President of the Constituent Assembly and took office as President of India on 26 January 1950."
+  },
+  {
+    "source": "https://sansad.in/ls/faq",
+    "difficulty": "Medium",
+    "prompt": "The first Lok Sabha elected its first Speaker in May 1952. Who held that office?",
+    "correct": "G. V. Mavalankar",
+    "alternatives": [
+      "M. A. Ayyangar",
+      "Hukam Singh",
+      "Neelam Sanjiva Reddy"
+    ],
+    "explanation": "G. V. Mavalankar became Speaker on 15 May 1952. Ayyangar also served in the first Lok Sabha, taking over after Mavalankar’s death."
+  },
+  {
+    "source": "https://www.pib.gov.in/newsite/erelcontent.aspx?lang=2&reg=48&relid=41661",
+    "difficulty": "Easy",
+    "prompt": "Which instrument was central to the career of the 2001 Bharat Ratna recipient Ustad Bismillah Khan?",
+    "correct": "Shehnai",
+    "alternatives": [
+      "Sarod",
+      "Sitar",
+      "Santoor"
+    ],
+    "explanation": "Ustad Bismillah Khan was a shehnai maestro. The link between the musician and the instrument distinguishes this award recipient."
+  },
+  {
+    "source": "https://www.pib.gov.in/newsite/printrelease.aspx?lang=2&reg=48&relid=149779",
+    "difficulty": "Medium",
+    "prompt": "Which Carnatic vocalist was presented with the Bharat Ratna at Rashtrapati Bhavan in January 1998?",
+    "correct": "M. S. Subbulakshmi",
+    "alternatives": [
+      "D. K. Pattammal",
+      "M. L. Vasanthakumari",
+      "Aruna Sairam"
+    ],
+    "explanation": "M. S. Subbulakshmi received the honour from President K. R. Narayanan on 14 January 1998."
+  },
+  {
+    "source": "https://www.india.gov.in/explore-india/facts-of-india/national-identity/national-song",
+    "difficulty": "Easy",
+    "prompt": "Whose composition was adopted as India’s national song, Vande Mataram?",
+    "correct": "Bankimchandra Chatterji",
+    "alternatives": [
+      "Rabindranath Tagore",
+      "Muhammad Iqbal",
+      "Subramania Bharati"
+    ],
+    "explanation": "Bankimchandra Chatterji composed Vande Mataram. The words “national song” identify the work in the question."
+  },
+  {
+    "source": "https://www.pib.gov.in/Pressreleaseshare.aspx?PRID=2004328&lang=2&reg=48",
+    "difficulty": "Easy",
+    "prompt": "Which Bharat Ratna awardee is closely associated with the scientific leadership of India’s Green Revolution?",
+    "correct": "M. S. Swaminathan",
+    "alternatives": [
+      "C. V. Raman",
+      "C. N. R. Rao",
+      "Visvesvaraya"
+    ],
+    "explanation": "The 2024 announcement recognised M. S. Swaminathan’s contributions to agriculture, including his role in the Green Revolution."
+  },
+  {
+    "source": "https://www.pib.gov.in/PressNoteDetails.aspx?ModuleId=3&NoteId=156189&id=156189&lang=2&reg=3",
+    "difficulty": "Easy",
+    "prompt": "India’s White Revolution and the development of dairy cooperatives are closely associated with which person?",
+    "correct": "Verghese Kurien",
+    "alternatives": [
+      "Norman Borlaug",
+      "M. S. Swaminathan",
+      "Homi J. Bhabha"
+    ],
+    "explanation": "The dairy and milk-production clues point to Verghese Kurien, widely associated with the White Revolution."
+  },
+  {
+    "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=1792966&lang=2&reg=3",
+    "difficulty": "Medium",
+    "prompt": "Which freedom fighter went on to become the first woman Chief Minister of Uttar Pradesh?",
+    "correct": "Sucheta Kripalani",
+    "alternatives": [
+      "Sarojini Naidu",
+      "Vijaya Lakshmi Pandit",
+      "Aruna Asaf Ali"
+    ],
+    "explanation": "Sucheta Kripalani headed the Uttar Pradesh government. The office in the question is Chief Minister."
+  },
+  {
+    "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2227395&lang=1&reg=1",
+    "difficulty": "Medium",
+    "prompt": "Which poet and freedom fighter served as the first woman Governor of the United Provinces after independence?",
+    "correct": "Sarojini Naidu",
+    "alternatives": [
+      "Sucheta Kripalani",
+      "Rajkumari Amrit Kaur",
+      "Kamaladevi Chattopadhyay"
+    ],
+    "explanation": "Sarojini Naidu served as Governor of the United Provinces, now Uttar Pradesh. Distinguish the Governor’s office from the Chief Minister’s office."
+  },
+  {
+    "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=1678260&lang=2&reg=48",
+    "difficulty": "Medium",
+    "prompt": "Who was the first woman elevated to the Supreme Court of India as a judge?",
+    "correct": "M. Fathima Beevi",
+    "alternatives": [
+      "Sujata Manohar",
+      "Ruma Pal",
+      "Gyan Sudha Misra"
+    ],
+    "explanation": "Justice M. Fathima Beevi was the first woman to serve as a judge on the Supreme Court of India. The court named in the stem is decisive."
+  }
+]
