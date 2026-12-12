@@ -26,6 +26,7 @@ function App() {
   const subpage=ids.find(id=>id===path.split('/')[1]);
   const sessionId=path.startsWith('session/')?path.slice(8):'';
   const refreshId=useRef(0);
+  const ratingsChanged=useRef(false);
   const pending=useRef('');
   const drawer=useRef<HTMLElement>(null),workspace=useRef<HTMLDivElement>(null),menuButton=useRef<HTMLButtonElement>(null);
   useEffect(()=>{
@@ -60,6 +61,20 @@ function App() {
     } catch(err) {if(request===refreshId.current) throw err;}
   }
   useEffect(()=>{refresh().catch(e=>setError(e.message));},[]);
+  // Refresh the aggregate review schedule once after a card session instead
+  // of re-reading the entire dashboard after each individual rating.
+  useEffect(()=>{
+    if(section==='revision'||!ratingsChanged.current)return;
+    ratingsChanged.current=false;
+    void refresh().catch(e=>setError(e.message));
+  },[section]);
+  useEffect(()=>{
+    if(!data||sessionId)return;
+    const midnight=Date.parse(data.cards.today+'T00:00:00+05:30')+86400000;
+    const timer=window.setTimeout(()=>void refresh().catch(e=>setError(e.message)),
+      Math.max(500,midnight-Date.now()+1000));
+    return ()=>window.clearTimeout(timer);
+  },[data?.cards.today,sessionId]);
   useEffect(()=>{
     const change=()=>{
       const next=route();
@@ -113,9 +128,12 @@ function App() {
       const rate:RateCard=async(key,recalled)=>{
         if(!data.account)await api('guest');
         const progress=await api<CardProgress>('card',{key,recalled});
-        if(!data.account || data.cards.today!==progress.reviewed)await refresh();
-        else setData(d=>d?.account?.email===data.account?.email&&d?
-          {...d,cards:{...d.cards,progress:[...d.cards.progress.filter(p=>p.key!==key),progress]}}:d);
+        if(!data.account || data.cards.today!==progress.reviewed || route().split('/')[0]!=='revision')await refresh();
+        else {
+          ratingsChanged.current=true;
+          setData(d=>d?.account?.email===data.account?.email&&d?
+            {...d,cards:{...d.cards,progress:[...d.cards.progress.filter(p=>p.key!==key),progress]}}:d);
+        }
         return progress;
       };
       return <RevisionCenter key={path} data={data} subject={subpage} start={start} rate={rate} back={()=>go('mistakes')}/>;

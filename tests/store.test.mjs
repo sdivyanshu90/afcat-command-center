@@ -441,3 +441,107 @@ test('an editorial selection cannot silently approve a replacement draft',t=>{
   assert.throws(()=>admin('transition',{ids:[id],expected,state:'review'}),/current version/);
   assert.equal(admin('import',{entries:[{...sample,prompt:'An invalid chronology for a dated question.',verifiedOn:'2026-01-09',reviewBy:'2026-01-01'}]}).imported,0);
 });
+
+test('shared time rotates by IST weekday across all subjects while focused budgets stay intact',t=>{
+  const {use,advance}=fixture(t);
+  const {profile,outlook}=use('dashboard');
+  assert.equal(outlook.length,7);
+  assert.equal(outlook[0].day,'2026-11-22');
+  assert.equal(outlook[0].core.topic,'Indian Polity');
+  assert.equal(outlook[0].secondary.topic,'Defence');
+  assert.ok(outlook.every(d=>d.core.subject==='ga' && d.secondary.subject==='ga'));
+  use('profile',{...profile,minutes:101,scope:'all',confidence:{num:1,en:4,rea:2}});
+  const {outlook:week}=use('dashboard');
+  assert.deepEqual(week.map(d=>d.secondary.subject),['en','num','rea','en','num','rea','num']);
+  assert.ok(week.every(d=>d.core.subject==='ga'&&d.mode==='learn'&&d.questions<=8));
+  for(const [i,entry] of week.entries()){
+    const d=use('dashboard');
+    assert.equal(d.tasks.reduce((sum,task)=>sum+task.minutes,0),101);
+    assert.equal(d.tasks[1].subject,entry.secondary.subject);
+    assert.equal(d.outlook[0].day,entry.day);
+    assert.equal(d.tasks[3].questions,d.outlook[0].questions);
+    assert.equal(d.tasks[3].mode,d.outlook[0].mode);
+    if(i===0){
+      advance(8.5*3600000-1);
+      assert.equal(use('dashboard').outlook[0].day,entry.day);
+      advance(1);
+    }else advance(day);
+  }
+  use('profile',{...profile,minutes:15,priority:'num',level:'Advanced'});
+  const advanced=use('dashboard');
+  assert.ok(advanced.outlook.every(d=>d.mode==='timed'&&d.questions===1&&d.secondary.subject==='num'));
+  assert.equal(advanced.tasks[3].mode,'timed');
+  assert.equal(advanced.tasks[0].mode,'learn');
+  assert.equal(advanced.tasks.reduce((n,t)=>n+t.minutes,0),15);
+});
+
+test('study outlook respects the exam boundary and eases daily drills in the final week',t=>{
+  const {use,advance}=fixture(t);
+  const exam=Date.parse(use('dashboard').blueprint.date+'T00:00:00+05:30');
+  advance(exam-timestamp-9*day);
+  const sprint=use('dashboard');
+  assert.equal(sprint.days,9);
+  assert.equal(sprint.stage,'Mock Examination Training');
+  assert.equal(sprint.tasks[3].mode,'timed');
+  assert.equal(sprint.outlook[0].questions,14);
+  assert.equal(sprint.outlook[2].questions,Math.min(5,use('count',sprint.outlook[2].core).count));
+  assert.equal(sprint.outlook[2].mode,'learn');
+  advance(7*day);
+  const last=use('dashboard');
+  assert.equal(last.stage,'Final Revision');
+  assert.equal(last.tasks[3].questions,5);
+  assert.deepEqual(last.outlook.map(d=>d.day),['2027-01-29','2027-01-30']);
+  advance(2*day);
+  assert.deepEqual(use('dashboard').outlook,[]);
+});
+
+test('review outlook scopes due items to the profile and counts each overdue item only once',t=>{
+  const {use,advance,editor}=fixture(t);
+  const {profile}=use('dashboard');
+  use('card',{key:'num|Decimal Fractions',recalled:false});
+  use('card',{key:'ga|Indian Polity',recalled:true});
+  const s=use('start',{count:1,topic:'Indian Polity',subject:'ga'});
+  const item=s.questions[0];
+  const record=editor()('inventory',{query:item.id}).records.find(q=>q.id===item.id);
+  const right=item.options.indexOf(record.options[record.answer]);
+  assert.notEqual(right,-1);
+  use('answer',{kind:'select',id:s.id,index:0,value:(right+1)%4});
+  use('answer',{kind:'submit',id:s.id,index:0});
+  const week=use('dashboard').outlook;
+  assert.equal(week[1].mcqs,1);
+  assert.equal(week[1].cards,1);
+  use('profile',{...profile,scope:'all'});
+  assert.equal(use('dashboard').outlook[1].cards,2);
+  advance(2*day);
+  const late=use('dashboard').outlook;
+  assert.equal(late[0].mcqs,1);
+  assert.equal(late[0].cards,2);
+  assert.ok(late.slice(1).every(r=>r.mcqs===0 && r.cards===0));
+  use('profile',{...profile,priority:'num'});
+  const nums=use('dashboard').outlook;
+  assert.equal(nums[0].cards,1);
+  assert.equal(nums[0].mcqs,0);
+});
+
+test('review schedules include the final eligible day and skip earlier expiries',t=>{
+  const {use,editor,advance}=fixture(t);
+  const admin=editor();
+  const {profile,tasks}=use('dashboard');
+  use('task',{...tasks.at(-1),done:true});
+  use('profile',{...profile,scope:'all'});
+  assert.equal(use('dashboard').tasks.at(-1).done,false);
+  const entries=['2026-11-22','2026-11-23'].map(reviewBy=>({...sample,reviewBy,subtopic:'Expiry fixture',prompt:sample.prompt+' '+reviewBy}));
+  assert.equal(admin('import',{entries}).imported,2);
+  const ids=admin('inventory',{state:'draft'}).records.map(q=>q.id);
+  for(const state of ['validated','review','verified','published'])admin('transition',{ids,state,notes:'Fixture check.'});
+  const s=use('start',{subtopic:'Expiry fixture',count:2});
+  for(const [index,item] of s.questions.entries())use('answer',{id:s.id,kind:'select',index,value:item.options.indexOf(sample.options[0])});
+  assert.equal(use('answer',{id:s.id,kind:'submit'}).result.incorrect,2);
+  const d=use('dashboard');
+  assert.equal(d.outlook[1].mcqs,1);
+  assert.equal(d.recalls[0].scheduled,1);
+  advance(day);
+  assert.equal(use('dashboard').due,1);
+  advance(day);
+  assert.equal(use('dashboard').recalls.length,0);
+});

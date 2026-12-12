@@ -1,3 +1,4 @@
+import { PreparationStages, StudyOutlook } from './outlook';
 import { ScoreHistory, TopicProgress, Week } from './insights';
 import { PracticeGuide } from './guides';
 import { guides } from './guides/catalog';
@@ -52,7 +53,8 @@ export function PracticePage({data,initial,start,kind='practice'}:{data:Dash;ini
 export function Curriculum({data:d,practice,go,task,diagnostic,open,initial}:{initial?:Subject;diagnostic:()=>Promise<void>;open:(id:string)=>void;data:Dash;practice:(s:Partial<Practice>)=>void;go:(p:string)=>void;task:(task:Task,done:boolean)=>Promise<void>}) {
   const [subject,setSubject]=useState<Subject>(initial??d.profile.priority), [error,setError]=useState(''),[saving,setSaving]=useState('');
   return <><Section title="My Curriculum" desc={d.profile.level+' pathway · '+d.stage}><div className="actions"><button className="secondary" onClick={()=>go('profile')}>Edit study profile</button></div></Section>
-    <Diagnostic data={d} start={diagnostic} practice={practice} open={open}/><div className="card panel"><h2>Preparation stages</h2><div className="stages">{d.stages.map(s=><span key={s} className={'pill '+(s===d.stage?'':'neutral')}>{s}</span>)}</div></div>
+    <Diagnostic data={d} start={diagnostic} practice={practice} open={open}/>
+    <PreparationStages data={d}/>
     <div className="card panel"><h2>Today’s schedule</h2><p>{d.profile.minutes} minutes · {d.profile.scope==='all'?'All subjects':subjectShort[d.profile.priority]+' only'}</p>{error&&<p className="error" role="alert">{error}</p>}
       <p className="notice">{d.reason}</p>
       <div className="lesson-list">{d.tasks.map(t=><div className="lesson-row" key={t.key}>
@@ -65,6 +67,7 @@ export function Curriculum({data:d,practice,go,task,diagnostic,open,initial}:{in
       </div>)}</div>
       {d.earlier.length>0&&<p className="notice">Completed earlier today · {[...new Set(d.earlier.map(item=>item.topic))].join(', ')}</p>}
     </div>
+    <StudyOutlook data={d} practice={practice}/>
     <div className="card panel"><div className="panel-title"><div><h2>Syllabus map</h2><p>Priorities reflect syllabus relevance and prerequisite value.</p></div><a href={d.research.notification}>IAF notification</a></div><div className="tabs">{ids.map(id=><button key={id} className={subject===id?'active':''} onClick={()=>setSubject(id)}>{subjectShort[id]}</button>)}</div>
       {d.taxonomy[subject].map(([name,objective,sub,priority])=>{
         const available=d.inventory.filter(row=>row.subject===subject&&row.topic===name).reduce((n,row)=>n+row.count,0);

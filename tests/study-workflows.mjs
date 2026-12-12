@@ -36,13 +36,19 @@ export async function checkStudyWorkflows({call,editor,advance}) {
   const edit=version=>editor('edit',{id:first.id,version,entry:{...record,prompt:record.prompt+' Editorial draft '+version,explanation:'Revised explanation for this item, pending editorial verification.'}});
   await edit(record.version);
   assert.equal((await call('count',{})).count,before);
+  const retained=(await call('dashboard')).recalls;
+  assert.equal(retained.length,1);
+  assert.equal(retained[0].topic,first.topic);
+  assert.equal(retained[0].scheduled,1);
   assert.equal((await editor('inventory',{query:first.id})).records.find(q=>q.id===first.id).retained,record.version);
   const duplicate=await editor('import',{entries:[record]});
   assert.equal(duplicate.duplicates,1);
   await editor('withdraw',{id:first.id,version:record.version});
   assert.equal((await call('count',{})).count,before-1);
+  assert.equal((await call('dashboard')).recalls.length,0);
   for(const state of ['validated','review','verified','published'])await editor('transition',{id:first.id,state,notes:'Checked the question and its answer.'});
   assert.equal((await call('count',{})).count,before);
+  assert.deepEqual((await call('dashboard')).recalls,retained);
   await edit(record.version+1);
   assert.equal((await editor('inventory',{query:first.id})).records.find(q=>q.id===first.id).retained,record.version+1);
   assert.equal((await call('session',{id:begun.id})).questions[0].version,record.version);
@@ -147,6 +153,10 @@ export async function checkPlanning({call,advance,lookup}) {
   assert.equal(plan.week.at(-1).correct,9);
   assert.equal(plan.week.at(-1).incorrect,1);
   assert.equal(plan.recalls[0].scheduled,1);
+  if(plan.outlook.length>=2){
+    assert.equal(plan.outlook[0].mcqs,0);
+    assert.equal(plan.outlook[1].mcqs,1);
+  }
   await assert.rejects(async()=>call('task',{id:core.id,key:core.key,done:true}),/study plan has changed/);
   for(let i=0;i<3;i++)await finish({subject:'num',topic:'Clocks',count:1},1);
   assert.equal((await call('dashboard')).coverage,1);
@@ -162,6 +172,16 @@ export async function checkPlanning({call,advance,lookup}) {
   assert.equal(next.streak,1);
   assert.equal(next.due,1);
   assert.equal(next.earlier.length,0);
+  if(next.outlook.length===7){
+    assert.equal(next.outlook[0].mcqs,0);
+    await call('profile',{...prefs.profile,scope:'all',confidence:{rea:1,num:3,ga:4}});
+    const rotation=await call('dashboard');
+    assert.equal(rotation.outlook[0].mcqs,1);
+    assert.equal(rotation.outlook.filter(d=>d.secondary.subject==='rea').length,3);
+    assert.equal(new Set(rotation.outlook.map(d=>d.secondary.subject)).size,3);
+    assert.equal(new Set(rotation.outlook.map(d=>d.core.topic)).size,7);
+    assert.ok(rotation.outlook.every(d=>d.core.subject==='en' && d.questions<=6));
+  }
   const baseline=await finish({mode:'diagnostic'},20,6);
   const after=await call('dashboard');
   assert.equal(after.baseline.id,baseline.id);

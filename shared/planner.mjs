@@ -3,6 +3,10 @@ import { z } from 'zod';
 const stages=['Foundation','Syllabus Development','Examination Application','Weakness Elimination','Mock Examination Training','Final Revision'];
 const key=(subject,topic)=>subject+'|'+topic;
 const mastered=t=>t.attempts>=3 && t.correct*4>=t.attempts*3;
+const dayMs=86400000;
+// Monday first. The least confident secondary subject gets a third slot
+// without scheduling the same subject on adjacent days, including Sun/Mon.
+const rotation=[0,1,2,0,1,0,2];
 const taskSchema=z.object({
   id:z.enum(['core','secondary','current','practice','revision']),
   key:z.string().max(600).optional(), done:z.boolean()
@@ -54,7 +58,7 @@ function diagnosticWeek(baseline,drills,map,profile) {
   });
 }
 
-export function createPlan({profile,taxonomy,topics,inventory,days,recalls,baseline,drills,completed,today,cards=[]}) {
+export function createPlan({profile,taxonomy,topics,inventory,days,recalls,baseline,drills,completed,today,cards=[],upcoming=[]}) {
   const map=new Map();
   const stats=new Map(topics.map(t=>[key(t.subject,t.topic),t]));
   for(const [subject,syllabus] of Object.entries(taxonomy)) {
@@ -74,46 +78,79 @@ export function createPlan({profile,taxonomy,topics,inventory,days,recalls,basel
   const coverage=aligned.filter(r=>r.stats && mastered(r.stats)).length;
   const weakest=topics.filter(t=>t.incorrect>0 && !mastered(t) && map.get(key(t.subject,t.topic))?.available)
     .sort((a,b)=>Number(b.attempts>=3)-Number(a.attempts>=3)||a.accuracy-b.accuracy||b.incorrect-a.incorrect);
-  const stageIndex=days<=7?5:days<=20?4:weakest.some(t=>t.attempts>=3&&t.accuracy<60)?3:
-    profile.level==='Advanced'?2:profile.level==='Intermediate'||coverage>=5?1:0;
-  function pick(subject,exclude,preferDefence=false) {
-    const options=aligned.filter(r=>r.subject===subject && r!==exclude && r.available>0);
-    const weak=weakest.find(t=>t.subject===subject && t.topic!==exclude?.topic && t.attempts>=2);
-    if(weak)return map.get(key(subject,weak.topic));
-    const open=options.filter(r=>!r.stats||!mastered(r.stats));
-    if(preferDefence){
-      const defence=open.find(r=>r.topic==='Defence');
-      if(defence)return defence;
-    }
-    return open.find(r=>r.stats && r.stats.attempts<3)??open[0]??
-      options.sort((a,b)=>a.stats.lastAttempt-b.stats.lastAttempt)[0];
-  }
-  const first=pick(profile.priority);
-  const other=Object.keys(taxonomy).filter(s=>s!==profile.priority).sort((a,b)=>
-    (profile.confidence[a]??3)-(profile.confidence[b]??3));
-  const secondarySubject=profile.scope==='all'?other[0]:profile.priority;
-  const second=pick(secondarySubject,first,secondarySubject==='ga' && profile.scope==='priority');
-  const news=profile.scope==='all'||profile.priority==='ga';
+  const inScope=subject=>profile.scope==='all'||profile.priority===subject;
+  const needsReview=weakest.some(t=>inScope(t.subject)&&t.attempts>=3&&t.accuracy<60);
+  const prepared=aligned.filter(r=>inScope(r.subject)&&r.stats&&mastered(r.stats)).length;
+  const stageAt=left=>left<=7?5:left<=20?4:needsReview?3:
+    profile.level==='Advanced'?2:profile.level==='Intermediate'||prepared>=5?1:0;
+  const stageIndex=stageAt(days);
   const budget=profile.minutes;
   const mins=[60,45,30,30].map(n=>Math.floor(n*budget/180));
+  const drillFor=(row,minutes,stage)=>setupDrill(row,profile,
+    Math.min(Math.floor(minutes/2),stage===5?5:stage>=2?14:10));
+  const timing=stage=>stage===2||stage===4?'timed':'learn';
+  const other=Object.keys(taxonomy).filter(s=>s!==profile.priority&&aligned.some(r=>r.subject===s&&r.available))
+    .sort((a,b)=>(profile.confidence[a]??3)-(profile.confidence[b]??3));
+  // Later dates are a preview, so avoid reusing this week's topics until
+  // needed. Never add projected answers to a learner's real performance.
+  const lastPick=new Map();
+  function pick(subject,exclude,preferDefence=false) {
+    const pool=aligned.filter(r=>r.subject===subject && r!==exclude && r.available>0);
+    const open=pool.filter(r=>!r.stats||!mastered(r.stats));
+    const options=(open.length?open:pool).filter(r=>!lastPick.has(r));
+    if(!options.length)return (open.length?open:pool).sort((a,b)=>lastPick.get(a)-lastPick.get(b))[0];
+    if(!open.length)return options.sort((a,b)=>a.stats.lastAttempt-b.stats.lastAttempt)[0];
+    const weak=weakest.find(t=>t.attempts>=2&&options.includes(map.get(key(t.subject,t.topic))));
+    if(weak)return map.get(key(subject,weak.topic));
+    if(preferDefence){
+      const defence=options.find(r=>r.topic==='Defence');
+      if(defence)return defence;
+    }
+    return options.find(r=>r.stats && r.stats.attempts<3)??options[0];
+  }
+  const cardScope=cards.filter(c=>inScope(c.key.startsWith('news|')?'ga':c.key.split('|')[0]));
+  const scopedRecalls=upcoming.filter(r=>inScope(r.subject));
+  const dateStart=Date.parse(today+'T00:00:00Z');
+  function dayPlan(i){
+    const calendar=new Date(dateStart+i*dayMs);
+    const day=calendar.toISOString().slice(0,10);
+    const slot=rotation[(calendar.getUTCDay()+6)%7];
+    const secondary=profile.scope==='all'&&other.length?other[slot%other.length]:profile.priority;
+    const first=pick(profile.priority);
+    const second=pick(secondary,first,secondary==='ga' && profile.scope==='priority');
+    if(first)lastPick.set(first,i);
+    if(second)lastPick.set(second,i);
+    const stage=stageAt(days-i);
+    const summary=(subject,row)=>({subject,topic:row?.topic??''});
+    return {day,core:summary(profile.priority,first),secondary:summary(secondary,second),
+      ...drillFor(first,mins[3],stage),mode:timing(stage),
+      mcqs:scopedRecalls.filter(r=>r.day===day).reduce((n,r)=>n+r.count,0),
+      cards:cardScope.filter(c=>i?c.due===day:c.due<=day).length};
+  }
+  const current=dayPlan(0);
+  const outlook=days>0?[current,...Array.from({length:Math.min(6,days-1)},(_,i)=>dayPlan(i+1))]:[];
+  const first=map.get(key(profile.priority,current.core.topic));
+  const secondarySubject=current.secondary.subject;
+  const second=map.get(key(secondarySubject,current.secondary.topic));
+  const news=profile.scope==='all'||profile.priority==='ga';
   const marks=new Set(completed.map(c=>c.task));
-  const studyTarget=stageIndex>=2?14:10;
   const tasks=[];
   function add(id,title,subject,row,minutes,route,objective) {
     const topic=row?.topic??'';
-    const identity=JSON.stringify([today,id,subject,topic,route,minutes]);
-    const drill=setupDrill(row,profile,Math.min(Math.floor(minutes/2),studyTarget));
-    tasks.push({id,key:identity,title,subject,topic,minutes,route,objective:objective??row?.objective??'',
+    const mode=id==='practice'?current.mode:'learn';
+    const context=mode==='timed'?['timed']:id==='revision'&&profile.scope==='all'?['all']:[];
+    const identity=JSON.stringify([today,id,subject,topic,route,minutes,...context]);
+    const drill=drillFor(row,minutes,stageIndex);
+    tasks.push({id,key:identity,title,subject,topic,minutes,route,mode,objective:objective??row?.objective??'',
       ...drill,done:marks.has(identity)});
   }
   add('core',first?.topic??'Core study',profile.priority,first,mins[0],'practice');
   add('secondary',second?.topic??'Secondary study',secondarySubject,second,mins[1],'practice');
   if(news) add('current','Current Affairs','ga',null,mins[2],'affairs','Read a dated source, then recall the event and why it matters.');
   else add('current','Guided concept review',profile.priority,first,mins[2],'practice','Explain the method from memory, then check it against a worked answer.');
-  add('practice','MCQ practice and answer review',profile.priority,first,mins[3],'practice','Try '+(first?.topic??'a mixed set')+' and review every error before moving on.');
-  const due=recalls.filter(r=>profile.scope==='all'||r.subject===profile.priority).reduce((n,r)=>n+r.due,0);
-  const dueCards=cards.filter(c=>c.due<=today && (profile.scope==='all' ||
-    (c.key.startsWith('news|')?'ga':c.key.split('|')[0])===profile.priority)).length;
+  add('practice',current.mode==='timed'?'Timed MCQs and answer review':'MCQ practice and answer review',profile.priority,first,mins[3],'practice','Try '+(first?.topic??'a mixed set')+' and review every error before moving on.');
+  const due=recalls.filter(r=>inScope(r.subject)).reduce((n,r)=>n+r.due,0);
+  const dueCards=current.cards;
   add('revision','Spaced revision',profile.priority,null,budget-mins.reduce((a,b)=>a+b,0),'revision',
     due||dueCards?due+(due===1?' MCQ':' MCQs')+' and '+dueCards+(dueCards===1?' card':' cards')+' due. Recall your reasoning before revealing the answer.':'Nothing due yet. Try a short round of recall cards.');
   const earlier=[];
@@ -127,6 +164,6 @@ export function createPlan({profile,taxonomy,topics,inventory,days,recalls,basel
     ?first.stats.correct+' of '+first.stats.attempts+' correct in '+first.topic+'. '+
       (mastered(first.stats)?'Refresh an earlier topic.':first.stats.attempts<3?'Build a three-answer baseline.':'Work toward 75% accuracy.')
     :'Begin with the next uncovered topic in your priority subject.';
-  return {weakest:weakest.slice(0,6),coverage,syllabusTotal:map.size,tasks,earlier,reason,
+  return {weakest:weakest.slice(0,6),coverage,syllabusTotal:map.size,tasks,earlier,reason,outlook,
     daysPlan:diagnosticWeek(baseline,drills,map,profile),stages,stage:stages[stageIndex]};
 }

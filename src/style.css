@@ -80,3 +80,15 @@ dialog.modal::backdrop{background:#0914289c}
 .inspect-question li{margin:.35rem 0;overflow-wrap:anywhere}
 .inspect-question p{white-space:pre-wrap;overflow-wrap:anywhere}
 .inspect-question .pill{background:var(--well);color:var(--success)}
+
+.outlook-dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.5rem;margin:1rem 0;max-width:36rem}
+.outlook-dates button{background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:.6rem;display:grid;justify-items:center;gap:.15rem;padding:.6rem .05rem}
+.outlook-dates button[aria-pressed=true]{background:var(--tint);color:var(--blue);border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.outlook-dates small{font-size:.82rem;color:inherit}
+.outlook-topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;margin:.85rem 0}
+.outlook-topics>div{display:grid;align-content:start;gap:.3rem;padding:.85rem;background:var(--soft);border-radius:.6rem}
+.outlook-topics a{font-weight:650;line-height:1.5;overflow-wrap:anywhere}
+.outlook p{line-height:1.6}
+.outlook>small{display:block;line-height:1.5;margin-top:.8rem}
+@media(max-width:620px){.outlook-topics{grid-template-columns:1fr}.outlook-dates{gap:.2rem}.outlook-dates small{font-size:.73rem}.outlook{padding-inline:.85rem}}
+@media(max-width:430px){.outlook-dates{grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem}.outlook-dates small{font-size:.82rem}}

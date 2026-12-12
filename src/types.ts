@@ -5,7 +5,8 @@ export type History = {id:string;title:string;mode:string;started:number;deadlin
 export type Question = {id:string; version:number; subject:Subject;topic:string;subtopic:string;prompt:string;options:string[];answer?:number;explanation?:string;source?:string;family?:string;concept?:string;references?:string[];classification:string;objective:string;difficulty:string;style:string;diagram?:string;hint?:string;selected:number|null;marked:boolean;visited:boolean;locked:boolean;bookmarked:boolean;seconds?:number};
 export type Session = {id:string;started:number;mode:string;title:string;deadline:number|null;finished:number|null;serverNow:number;position:number;result:Result|null;questions:Question[]};
 export type Profile = {name:string;level:'Beginner'|'Intermediate'|'Advanced';minutes:number;priority:Subject;scope:'priority'|'all';target:number|null;confidence:Partial<Record<Subject,number>>};
-export type Task = {id:string;key:string;difficulty:string;title:string;topic:string;subject:Subject;minutes:number;route:string;objective:string;questions:number;done:boolean};
+export type Task = {id:string;key:string;difficulty:string;title:string;topic:string;subject:Subject;minutes:number;route:string;mode:'learn'|'timed';objective:string;questions:number;done:boolean};
+export type PlannedDay = {day:string;core:Pick<Task,'subject'|'topic'>;secondary:Pick<Task,'subject'|'topic'>;mode:Task['mode'];difficulty:string;questions:number;mcqs:number;cards:number};
 export type Topic = [string,string,string,'high'|'medium'|'supporting'];
 export type TopicStats = {subject:Subject;topic:string;attempts:number;accuracy:number;seconds:number;correct:number;incorrect:number};
 export type Blueprint = {label:string;date:string;duration:number;count:number;correct:number;wrong:number;blank:number;split:Record<Subject,number>;version:number};
@@ -23,7 +24,7 @@ export type Recall = {subject:Subject;topic:string;due:number;scheduled:number;n
 export type StudyDay = {day:string;correct:number;incorrect:number;seconds:number};
 export type Assignment={title:string;subject:string;topic:string;count:number;attempt:History|null};
 export type CardProgress={key:string;stage:number;due:string;reviewed:string};
-export type Dash = {profile:Profile;mentorAvailable:boolean;cards:{today:string;newsKeys:string[];progress:CardProgress[]};assignments:Assignment[];daysPlan:DrillDay[];earlier:{slot:string;subject:Subject;topic:string}[];reason:string;syllabusTotal:number;week:StudyDay[];mocks:History[];recalls:Recall[];account:{guest:boolean;role:string;email:string}|null;subjects:Record<Subject,string>;taxonomy:Record<Subject,Topic[]>;blueprint:Blueprint;days:number;count:number;inventory:{subject:Subject;topic:string;subtopic:string;difficulty:string;count:number}[];due:number;streak:number;weakPatterns:{subject:Subject;topic:string;family:string;attempts:number;accuracy:number;incorrect:number}[];totals:{correct:number;incorrect:number;seconds:number};topics:TopicStats[];weakest:TopicStats[];coverage:number;tasks:Task[];stages:string[];stage:string;latest:{id:string;score:number}|null;history:History[];resume:string|null;baseline:(History & {result:Result})|null;recentCompleted:History[];historical:Historical[];research:{analysis:ExamAnalysis;notification:string;syllabus:string;models:string;portal:string;checked:string;papers:Paper[];affairs:Affair[];formats:{label:string;source:string}[];sample:{modelDocuments:number;historicalQuestionsCoded:number;quality:string}}};
+export type Dash = {outlook:PlannedDay[];profile:Profile;mentorAvailable:boolean;cards:{today:string;newsKeys:string[];progress:CardProgress[]};assignments:Assignment[];daysPlan:DrillDay[];earlier:{slot:string;subject:Subject;topic:string}[];reason:string;syllabusTotal:number;week:StudyDay[];mocks:History[];recalls:Recall[];account:{guest:boolean;role:string;email:string}|null;subjects:Record<Subject,string>;taxonomy:Record<Subject,Topic[]>;blueprint:Blueprint;days:number;count:number;inventory:{subject:Subject;topic:string;subtopic:string;difficulty:string;count:number}[];due:number;streak:number;weakPatterns:{subject:Subject;topic:string;family:string;attempts:number;accuracy:number;incorrect:number}[];totals:{correct:number;incorrect:number;seconds:number};topics:TopicStats[];weakest:TopicStats[];coverage:number;tasks:Task[];stages:string[];stage:string;latest:{id:string;score:number}|null;history:History[];resume:string|null;baseline:(History & {result:Result})|null;recentCompleted:History[];historical:Historical[];research:{analysis:ExamAnalysis;notification:string;syllabus:string;models:string;portal:string;checked:string;papers:Paper[];affairs:Affair[];formats:{label:string;source:string}[];sample:{modelDocuments:number;historicalQuestionsCoded:number;quality:string}}};
 export type Historical = {source:string;year:number;cycle:string;classification:string;count:number};
 export type ReviewKind='incorrect'|'blank'|'marked';
 export const reviewLabel:Record<ReviewKind,string>={incorrect:'Missed',blank:'Skipped',marked:'Marked'};
@@ -56,7 +57,7 @@ export function duration(value:number) {
 }
 
 export const taskPractice=(t:Task):Partial<Practice>=>({
-  subject:t.subject,topic:t.topic,count:t.questions||1,difficulty:t.difficulty
+  mode:t.mode,subject:t.subject,topic:t.topic,count:t.questions||1,difficulty:t.difficulty
 });
 
 export const guidePath=(subject:Subject,topic:string)=>'curriculum/'+subject+'/'+encodeURIComponent(topic);

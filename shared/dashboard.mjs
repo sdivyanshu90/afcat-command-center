@@ -11,6 +11,27 @@ const fullDiagnostic=`SELECT * FROM sessions WHERE user_id=? AND finished IS NOT
   AND mode='diagnostic' AND result->>'blank'=0 AND result->>'total'=20
   ORDER BY finished DESC,rowid DESC LIMIT 1`;
 
+// Joining the UNION view directly builds a temporary index over the entire
+// bank. Start both branches at the learner's revision index and fetch only
+// the live versions in their queue. Share that small set across both rollups.
+const scheduledReviews=`WITH queue AS MATERIALIZED (
+    SELECT question_id,due FROM revision WHERE user_id=?
+  ), live AS (
+    SELECT q.subject,q.topic,q.body->>'reviewBy' AS until,r.due
+    FROM queue r CROSS JOIN questions q ON q.id=r.question_id WHERE q.state='published'
+    UNION ALL
+    SELECT v.body->>'subject',v.body->>'topic',v.body->>'reviewBy',r.due
+    FROM queue r CROSS JOIN retained_publications p ON p.id=r.question_id
+    CROSS JOIN question_versions v ON v.question_id=p.id AND v.version=p.version
+  ), dates AS MATERIALIZED (
+    SELECT subject,topic,due,MAX(?,date(due/1000,'unixepoch','+330 minutes')) AS reviewDay,until FROM live
+  )
+  SELECT subject,topic,SUM(due<=?) AS due,COUNT(*) AS scheduled,MIN(due) AS next,NULL AS day
+  FROM dates WHERE until IS NULL OR until>=reviewDay GROUP BY subject,topic
+  UNION ALL
+  SELECT subject,NULL,NULL,COUNT(*),NULL,reviewDay FROM dates WHERE due<? AND (until IS NULL OR until>=reviewDay)
+  GROUP BY subject,reviewDay ORDER BY next,subject,topic`;
+
 // Return bounded lists and aggregate the entire history at the database.
 // Full per-question details are only read when opening a saved attempt.
 export function dashboardQueries(userId,now) {
@@ -42,9 +63,7 @@ export function dashboardQueries(userId,now) {
       FROM sessions s JOIN json_each(s.result,'$.groups.pattern') g
       WHERE s.user_id=? AND s.finished IS NOT NULL GROUP BY g.key
       HAVING incorrect*4>attempts ORDER BY incorrect DESC,attempts,g.key LIMIT 8`,userId],
-    recalls:[`SELECT q.subject,q.topic,SUM(r.due<=?) AS due,COUNT(*) AS scheduled,MIN(r.due) AS next
-      FROM revision r JOIN published_questions q ON q.id=r.question_id
-      WHERE r.user_id=? AND ${eligible} GROUP BY q.subject,q.topic ORDER BY next,q.subject,q.topic`,now,userId,today],
+    recalls:[scheduledReviews,userId,today,now,Date.parse(today+'T00:00:00+05:30')+7*dayMs],
     completedTasks:['SELECT task FROM daily WHERE user_id=? AND day=?',userId,today],
     baseline:[fullDiagnostic,userId],
     drills:[`WITH baseline AS (${fullDiagnostic})
@@ -93,10 +112,14 @@ export function dashboardView(rows,{user,now,defaults,taxonomy,subjects,research
   const latest=mocks.length?{id:mocks[0].id,score:mocks[0].result.score}:null;
   const inventory=rows.inventory;
   const count=inventory.reduce((sum,q)=>sum+q.count,0);
-  const recalls=rows.recalls??[];
+  const recalls=[],upcoming=[];
+  for(const {day,...row} of rows.recalls??[]){
+    if(day)upcoming.push({day,subject:row.subject,count:row.scheduled});
+    else recalls.push(row);
+  }
   const due=recalls.reduce((sum,row)=>sum+row.due,0);
   const baseline=rows.baseline?.length?historyRow(rows.baseline[0]):null;
-  const plan=createPlan({profile,taxonomy,topics,inventory,days,recalls,baseline,cards:rows.cards??[],
+  const plan=createPlan({profile,taxonomy,topics,inventory,days,recalls,baseline,cards:rows.cards??[],upcoming,
     drills:rows.drills??[],completed:rows.completedTasks??[],today:dateKey(now)});
   const assignments=challenges.map(c=>{
     const saved=rows.challenges?.find(s=>s.title===challengeKey(c.title,now));
