@@ -1,9 +1,9 @@
+import { challenges, challengeKey, dateKey } from './calendar.mjs';
 import { historyRow } from './study.mjs';
 import { createPlan } from './planner.mjs';
 
 const dayMs=86400000;
-const ist=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kolkata'});
-export const dateKey=instant=>ist.format(instant);
+
 const summary="SELECT id,title,mode,started,deadline,finished,json_remove(result,'$.groups') AS result FROM sessions WHERE user_id=?";
 const eligible="(body->>'reviewBy' IS NULL OR body->>'reviewBy'>=?)";
 const fullDiagnostic=`SELECT * FROM sessions WHERE user_id=? AND finished IS NOT NULL
@@ -51,6 +51,8 @@ export function dashboardQueries(userId,now) {
       JOIN json_each(s.result,'$.groups.topic') g WHERE s.mode IN ('learn','timed')
       GROUP BY g.key`,userId],
     unfinished:['SELECT id FROM sessions WHERE user_id=? AND finished IS NULL ORDER BY started DESC,rowid DESC LIMIT 1',userId],
+    challenges:[summary+' AND title IN (SELECT value FROM json_each(?)) ORDER BY started DESC',userId,
+      JSON.stringify(challenges.map(c=>challengeKey(c.title,now)))],
     history:[summary+' ORDER BY started DESC,rowid DESC LIMIT 50',userId],
     completed:[summary+' AND finished IS NOT NULL ORDER BY finished DESC,rowid DESC LIMIT 10',userId],
     mocks:[summary+" AND finished IS NOT NULL AND mode='mock' ORDER BY finished DESC,rowid DESC LIMIT 10",userId]
@@ -94,7 +96,11 @@ export function dashboardView(rows,{user,now,defaults,taxonomy,subjects,research
   const baseline=rows.baseline?.length?historyRow(rows.baseline[0]):null;
   const plan=createPlan({profile,taxonomy,topics,inventory,days,recalls,baseline,
     drills:rows.drills??[],completed:rows.completedTasks??[],today:dateKey(now)});
-  return {profile,account,subjects,taxonomy,blueprint,days,count,inventory,due,recalls,streak,totals,week,
+  const assignments=challenges.map(c=>{
+    const saved=rows.challenges?.find(s=>s.title===challengeKey(c.title,now));
+    return {...c,attempt:saved?historyRow(saved):null};
+  });
+  return {profile,account,subjects,taxonomy,blueprint,days,count,inventory,due,recalls,streak,totals,week,assignments,
     topics,weakPatterns,...plan,latest,mocks,baseline,resume:rows.unfinished?.[0]?.id??null,
     recentCompleted:(rows.completed??[]).map(historyRow),history:(rows.history??[]).map(historyRow),
     historical:rows.historical,research:{...research,affairs:rows.affairs.map(r=>JSON.parse(r.body))}};

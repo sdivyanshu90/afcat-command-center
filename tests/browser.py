@@ -78,6 +78,7 @@ with sync_playwright() as playwright:
     page.get_by_role("link", name="Full Mock Tests").click()
     restores = []
     page.on("request", lambda req: restores.append(req) if req.url.endswith("/api/session") else None)
+    page.get_by_role("button", name=re.compile("^Varied mix")).click()
     page.get_by_role("button", name="Start full mock").click()
     expect(page.get_by_text("QUESTION 1 OF 100", exact=False)).to_be_visible()
     expect(page.get_by_role("heading", name="Explanation")).to_have_count(0)
@@ -107,6 +108,12 @@ with sync_playwright() as playwright:
     expect(page.get_by_text("99", exact=True).first).to_be_visible()
 
     expect(page.get_by_role("heading", name="Mock debrief")).to_be_visible()
+    page.get_by_role("button", name="Marked · 1", exact=True).click()
+    expect(page.locator(".question-grid button")).to_have_count(1)
+    page.get_by_role("button", name="Retry marked questions").click()
+    expect(page.get_by_text("Marked questions from this attempt")).to_be_visible()
+    page.get_by_role("button", name="Start session").click()
+    expect(page.get_by_text("QUESTION 1 OF 1 ·", exact=False)).to_be_visible()
     page.get_by_role("link", name="My Curriculum").click()
     page.get_by_role("button", name="Start diagnostic").click()
     expect(page.get_by_text("QUESTION 1 OF 20", exact=False)).to_be_visible()

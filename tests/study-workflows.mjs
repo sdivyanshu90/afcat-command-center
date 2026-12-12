@@ -177,3 +177,36 @@ export async function checkPlanning({call,advance,lookup}) {
   assert.equal(partial.daysPlan.reduce((n,t)=>n+t.answered,0),drill.questions);
   assert.ok(partial.history.every(s=>!s.result?.groups));
 }
+
+export async function checkRetries({call,another,advance}) {
+  const set=await call('start',{subject:'ga',topic:'Indian Polity',count:3,mode:'timed'});
+  assert.equal(set.deadline-set.started,216000);
+  const settings=kind=>({review:{kind,id:set.id}});
+  const act=(kind,index,value)=>call('answer',{id:set.id,kind,index,value,compact:true});
+  await act('select',0,1);
+  await act('mark',2,true);
+  for(const kind of ['incorrect','blank','marked'])assert.equal((await call('count',settings(kind))).count,0);
+  const done=await act('submit',0);
+  for(const kind of ['incorrect','blank','marked']) {
+    assert.equal((await another('count',settings(kind))).count,0);
+    const expected=kind==='marked'?[done.questions[2]]:kind==='blank'?done.questions.slice(1):
+      done.questions.filter(q=>q.selected!==null&&q.selected!==q.answer);
+    assert.equal((await call('count',settings(kind))).count,expected.length);
+    if(expected.length) {
+      const retry=await call('start',{...settings(kind),count:expected.length});
+      assert.deepEqual(new Set(retry.questions.map(q=>q.id)),new Set(expected.map(q=>q.id)));
+      assert.ok(retry.questions.every(q=>q.selected===null&&q.answer===undefined));
+    }
+  }
+  const challenge={challenge:'Daily 10 GK'};
+  const first=await call('start',challenge);
+  assert.equal(first.questions.length,10);
+  assert.ok(first.questions.every(q=>q.subject==='ga'));
+  assert.equal((await call('dashboard')).assignments[0].attempt.id,first.id);
+  assert.equal((await call('start',challenge)).id,first.id);
+  await call('answer',{id:first.id,kind:'submit'});
+  assert.equal((await call('dashboard')).assignments[0].attempt.result.blank,10);
+  advance(86400000);
+  assert.equal((await call('dashboard')).assignments[0].attempt,null);
+  assert.notEqual((await call('start',challenge)).id,first.id);
+}

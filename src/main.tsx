@@ -80,7 +80,7 @@ function App() {
       case 'affairs':return <CurrentAffairs data={data}/>;
       case 'mocks':return <Mocks data={data} start={start} open={open}/>;
       case 'analytics':return <Analytics data={data} open={open} practice={practice}/>;
-      case 'challenge':return <Challenges start={start}/>;
+      case 'challenge':return <Challenges data={data} start={start} open={open}/>;
       case 'profile':return <Account key={data.account?.email??'new'} data={data} go={go} refresh={refresh}/>;
       case 'mentor':return <Mentor data={data} selected={mentor}/>;
       case 'admin':return <Admin data={data} refresh={refresh} signin={()=>go('profile')}/>;

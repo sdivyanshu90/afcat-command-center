@@ -1,7 +1,7 @@
 import { MockDebrief } from './progress';
 import { useEffect, useRef, useState } from 'react';
 import { Bookmark, ChevronLeft, ChevronRight, Clock3, Flag, Lightbulb } from 'lucide-react';
-import { api, displayTitle, duration, safeUrl, subjectShort, type Session, type Dash, type Count, type Practice } from './types';
+import { api, displayTitle, duration, reviewLabel, type ReviewKind, safeUrl, subjectShort, type Session, type Dash, type Count, type Practice } from './types';
 import { Section, Stats } from './ui';
 
 export function Breakdown({groups}:{groups:Record<string,Count>}) {
@@ -24,6 +24,14 @@ function mergeSave(current:Session,response:Session|Patch) {
 export function Player({data,session,onSession,exit,onMentor,practice}:{data:Dash;session:Session;onSession:(s:Session)=>void;exit:()=>void;onMentor:(id:string,index:number)=>void;practice:(settings:Partial<Practice>)=>void}) {
   const [busy,setBusy]=useState(false), [error,setError]=useState(''), [hint,setHint]=useState(false), [confirm,setConfirm]=useState(false), [report,setReport]=useState(false), [reportMessage,setReportMessage]=useState(''), [sent,setSent]=useState(false);
   const [review,setReview]=useState(0);
+  const [filter,setFilter]=useState<ReviewKind|'all'>('all');
+  const done=session.finished!==null;
+  const indices=session.questions.map((_,i)=>i);
+  const choices={
+    all:indices, incorrect:indices.filter(i=>session.questions[i].selected!==null&&session.questions[i].selected!==session.questions[i].answer),
+    blank:indices.filter(i=>session.questions[i].selected===null), marked:indices.filter(i=>session.questions[i].marked)
+  };
+  const sequence=choices[filter];
   const dialog=useRef<HTMLDialogElement>(null);
   useEffect(()=>{if(confirm&&!dialog.current?.open)dialog.current?.showModal();},[confirm]);
   const [time,setTime]=useState(Date.now());
@@ -32,7 +40,18 @@ export function Player({data,session,onSession,exit,onMentor,practice}:{data:Das
   const gate=useRef(false);
   const [retry,setRetry]=useState<Change|null>(null);
   const [saved,setSaved]=useState(false);
-  const position=session.finished!==null?review:session.position, q=session.questions[position];
+  const position=done?review:session.position, q=session.questions[position];
+  const cursor=sequence.indexOf(position);
+  async function retrySet(kind:ReviewKind) {
+    setBusy(true);setError('');
+    try{
+      const attempt={id:session.id,kind};
+      const {count}=await api<{count:number}>('count',{review:attempt});
+      if(!count){setError('No questions from this selection are still published. You can review the saved answers below.');return;}
+      practice({review:attempt,count:Math.min(20,count)});
+    }catch(e){setError((e as Error).message);}
+    finally{setBusy(false);}
+  }
   useEffect(()=>{
     if(session.finished!==null)return;
     let lastInput=Date.now(), active=false;
@@ -83,20 +102,20 @@ export function Player({data,session,onSession,exit,onMentor,practice}:{data:Das
     return ()=>clearInterval(timer);
   },[session.deadline,session.finished]);
   useEffect(()=>{if(remaining===0&&session.finished===null&&!busy&&retry?.kind!=='submit')void act('submit');});
-  function go(next:number) {
-    if(next<0||next>=session.questions.length||next===position||busy)return;
+  function go(next:number|undefined) {
+    if(next===undefined||next<0||next>=session.questions.length||next===position||busy)return;
     if(session.finished!==null)setReview(next);else void act('visit',undefined,next);
   }
   useEffect(()=>{setHint(false);setReport(false);setReportMessage('');setSent(false);},[position]);
   useEffect(()=>{
     function key(e:KeyboardEvent){
       if(confirm || e.altKey || e.ctrlKey || e.metaKey || (e.target as HTMLElement)?.closest('input,textarea,select,[contenteditable]'))return;
-      if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(position+(e.key==='ArrowRight'?1:-1));}
+      if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(sequence[cursor+(e.key==='ArrowRight'?1:-1)]);}
       if(/^[1-4]$/.test(e.key)&&session.finished===null&&!q.locked){e.preventDefault();void act('select',Number(e.key)-1);}
     }
     window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
   });
-  const done=session.finished!==null, answered=session.questions.filter(x=>x.selected!==null).length;
+  const answered=session.questions.filter(x=>x.selected!==null).length;
   return <>
     <Section title={done?'Session results':displayTitle(session.title)} desc={done?displayTitle(session.title)+' · Raw AFCAT scoring':session.mode==='mock'?'Full-length AFCAT practice exam':'Syllabus-aligned practice'}>
       <div className="actions">
@@ -107,6 +126,17 @@ export function Player({data,session,onSession,exit,onMentor,practice}:{data:Das
     {session.mode==='mock'&&session.result&&<MockDebrief data={data} result={session.result} practice={practice}/>}
     {session.mode==='diagnostic'&&session.result&&<div className="card panel">{session.result.blank>0?<p>You answered {answered} of 20. This partial attempt is saved. Complete all 20 in a diagnostic to set a new baseline. <a href="#curriculum">Return to My Curriculum</a></p>:<a href="#curriculum">Open your first-week plan</a>}</div>}
     {session.result&&<><Stats stats={session.result}/><div className="card panel result-breakdown"><details open><summary>Subject breakdown</summary><Breakdown groups={session.result.groups.subject}/></details><details><summary>Topic breakdown</summary><Breakdown groups={session.result.groups.topic}/></details><details><summary>Difficulty breakdown</summary><Breakdown groups={session.result.groups.difficulty}/></details></div></>}
+    {done&&<section className="card panel review-tools">
+      <h2>Review this attempt</h2>
+      <div className="actions">{(['all','incorrect','blank','marked'] as const).map(kind=>
+        <button key={kind} className={kind===filter?'primary':'secondary'} disabled={!choices[kind].length||busy}
+          aria-pressed={filter===kind} onClick={()=>{setFilter(kind);setReview(choices[kind][0]);}}>
+          {kind==='all'?'All':reviewLabel[kind]} · {choices[kind].length}
+        </button>)}
+      </div>
+      {filter!=='all'&&<div className="actions"><p>Reviewing {cursor+1} of {sequence.length}</p>
+        <button className="text-button" disabled={busy} onClick={()=>retrySet(filter)}>Retry {reviewLabel[filter].toLowerCase()} questions</button></div>}
+    </section>}
     {error&&<div role="alert" className="error">{error} {retry&&<button className="secondary" disabled={busy} onClick={()=>act(retry.kind,retry.value,retry.index)}>{retry.kind==='submit'?'Retry submission':'Retry save'}</button>}</div>}
     {remaining!==null&&!done&&<div className={'timer '+(remaining<=60?'urgent':'')}><Clock3 size={18}/><strong>{Math.floor(remaining/60)}:{String(remaining%60).padStart(2,'0')}</strong><span>remaining</span></div>}
     <div className="player-grid">
@@ -114,7 +144,7 @@ export function Player({data,session,onSession,exit,onMentor,practice}:{data:Das
         <div className="question-top"><div><span className="pill">{subjectShort[q.subject]}</span> <span className="pill neutral">{q.difficulty}</span></div><button className={'icon-button '+(q.bookmarked?'starred':'')} aria-label={q.bookmarked?'Remove bookmark':'Bookmark question'} aria-pressed={q.bookmarked} disabled={busy} onClick={()=>act('bookmark',!q.bookmarked)}><Bookmark size={19}/></button></div>
         <p className="eyebrow">QUESTION {position+1} OF {session.questions.length} · {q.topic}{done&&q.seconds!==undefined?' · '+duration(q.seconds):''}</p>
         <h2 className="prompt">{q.prompt}</h2>
-        {q.diagram&&<pre className="diagram" aria-hidden="true">{q.diagram}</pre>}
+        {q.diagram&&<pre className="diagram" aria-label="Question diagram">{q.diagram}</pre>}
         <div className="options">{q.options.map((option,i)=><button type="button" className={'option '+(q.answer===i?'correct':q.selected===i&&q.answer!==undefined?'wrong':q.selected===i?'selected':'')} key={i} aria-pressed={q.selected===i} disabled={busy||done||q.locked} onClick={()=>act('select',i)}><span>{'ABCD'[i]}</span>{option}{q.answer===i&&<small>Correct</small>}</button>)}</div>
         {!done&&<div className="actions split">
           <button className="secondary" disabled={busy||q.locked||q.selected===null} onClick={()=>act('select',null)}>Clear response</button>
@@ -127,13 +157,14 @@ export function Player({data,session,onSession,exit,onMentor,practice}:{data:Das
           {report&&<form className="actions" onSubmit={async e=>{e.preventDefault();try{await api('report',{id:session.id,index:position,message:reportMessage});setSent(true);setReport(false);}catch(err){setError((err as Error).message);}}}><input aria-label="Question issue" value={reportMessage} minLength={8} maxLength={1000} required onChange={e=>setReportMessage(e.target.value)}/><button className="secondary">Send report</button></form>}
           {sent&&<p role="status">Issue sent for review.</p>}
         </div>}
-        <div className="actions player-navigation"><button className="secondary" disabled={busy||!position} onClick={()=>go(position-1)}><ChevronLeft size={16}/> Previous</button><button className="primary" disabled={busy||position===session.questions.length-1} onClick={()=>go(position+1)}>{done?'Next':'Save and next'} <ChevronRight size={16}/></button></div>
+        <div className="actions player-navigation"><button className="secondary" disabled={busy||cursor<=0} onClick={()=>go(sequence[cursor-1])}><ChevronLeft size={16}/> Previous</button><button className="primary" disabled={busy||cursor===sequence.length-1} onClick={()=>go(sequence[cursor+1])}>{done?'Next':'Save and next'} <ChevronRight size={16}/></button></div>
       </article>
-      <aside className="card panel palette"><h2>{done?'Answer review':'Question navigator'}</h2><p>{answered} of {session.questions.length} answered</p><div className="question-grid">{session.questions.map((item,i)=>{
+      <aside className="card panel palette"><h2>{done?'Answer review':'Question navigator'}</h2><p>{answered} of {session.questions.length} answered</p><div className="question-grid">{sequence.map(i=>{
+        const item=session.questions[i];
         const status=done?item.selected===null?'Unattempted':item.selected===item.answer?'Correct':'Incorrect':item.marked?'Marked':item.selected!==null?'Answered':item.visited?'Unanswered':'Unvisited';
         return <button key={item.id} className={status.toLowerCase()+(i===position?' active':'')} aria-current={i===position?'step':undefined} aria-label={'Question '+(i+1)+', '+status} disabled={busy} onClick={()=>go(i)}>{i+1}</button>;
       })}</div><div className="legend">{(done?['Correct','Incorrect','Unattempted']:['Answered','Unanswered','Unvisited','Marked']).map(label=><span key={label}><i className={label.toLowerCase()}/>{label}</span>)}</div>
-      {!done&&<button className="primary wide" disabled={busy} onClick={()=>setConfirm(true)}>Submit session</button>}<p className="keyboard">Keyboard: 1–4 to answer, arrow keys to navigate.</p></aside>
+      {!done&&<button className="primary wide" disabled={busy} onClick={()=>setConfirm(true)}>Submit session</button>}<p className="keyboard">{done?'Use the arrow keys to move through this review.':'Use 1–4 to answer and arrow keys to navigate.'}</p></aside>
     </div>
     {confirm&&<dialog ref={dialog} className="card modal" aria-labelledby="submit-title" onCancel={()=>setConfirm(false)}><h2 id="submit-title">Submit session?</h2><p>{answered} answered · {session.questions.length-answered} unattempted</p>
       {session.mode==='diagnostic' && answered<session.questions.length&&<p className="notice">A partial diagnostic will be scored but cannot set a baseline. Choose Keep working, then Save and exit to finish later.</p>}

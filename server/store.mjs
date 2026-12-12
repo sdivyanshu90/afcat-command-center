@@ -1,7 +1,9 @@
-import { dashboardQueries, dashboardView, dateKey } from '../shared/dashboard.mjs';
+import { dateKey } from '../shared/calendar.mjs';
+import { candidates, savePlan, selection, sessionPlan } from '../shared/selection.mjs';
+import { dashboardQueries, dashboardView } from '../shared/dashboard.mjs';
 import { taskMutation } from '../shared/planner.mjs';
 import { closeVisit, finishAttempt, scoringItemsSql } from '../shared/scoring.mjs';
-import { activitySchema, activitySql, annotation, historyQuery, historyRow, notebookQuery, pageResult, reasonFilter, retainedPromptsSql } from '../shared/study.mjs';
+import { activitySchema, activitySql, annotation, historyQuery, historyRow, notebookQuery, pageResult, retainedPromptsSql } from '../shared/study.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import { readFileSync, mkdirSync } from 'node:fs';
@@ -179,80 +181,15 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
     const records=all(...itemQuery(user.id,row,change));
     return sessionView(row,records,clock(),change);
   }
-  const selection=z.object({reason:reasonFilter,family:z.string().max(100).default(''),mode:z.enum(['learn','timed','mock','examstyle','revision','daily','diagnostic']).default('learn'),subject:z.enum(['','ga','en','num','rea']).default(''),topic:z.string().max(200).default(''),subtopic:z.string().max(200).default(''),difficulty:z.enum(['','Easy','Medium','Hard']).default(''),filter:z.enum(['all','new','attempted','incorrect','bookmarked','due']).default('all'),count:z.number().int().min(1).max(100).default(10),challenge:z.enum(['Daily 10 GK','Daily defence quiz','Daily English vocabulary','Weekly mixed challenge','Weekend revision']).optional(),paper:z.object({year:z.number().int(),cycle:z.enum(['01','02']),classification:z.enum(classifications),source:short}).optional()});
-  function candidates(user,settings) {
-    let where="q.state='published' AND (json_extract(q.body,'$.reviewBy') IS NULL OR json_extract(q.body,'$.reviewBy')>=?)";
-    const args=[dateKey(clock())];
-    for(const key of ['subject','topic','subtopic','difficulty']) if(settings[key]) {where+=' AND q.'+key+'=?';args.push(settings[key]);}
-    if(['mock','examstyle'].includes(settings.mode)) where+=" AND q.classification IN ('ORIGINAL_AFCAT_STYLE','TREND_INFORMED_PRACTICE') AND q.topic<>'Clocks' AND COALESCE(json_extract(q.body,'$.mockEligible'),1)=1";
-    if(settings.family){where+=" AND json_extract(q.body,'$.family')=?";args.push(settings.family);}
-    if(settings.paper){
-      const {year,cycle,classification,source}=settings.paper;
-      where+=" AND json_extract(q.body,'$.year')=? AND json_extract(q.body,'$.cycle')=? AND q.classification=? AND json_extract(q.body,'$.source')=?";
-      args.push(year,cycle,classification,source);
-    }
-    const filter=settings.mode==='revision'?'due':settings.filter;
-    if(settings.reason){
-      where+=' AND EXISTS(SELECT 1 FROM mistake_notes n WHERE n.user_id=? AND n.question_id=q.id AND n.reason=?)';
-      args.push(user?.id??'',settings.reason);
-    }
-    if(filter==='bookmarked') {where+=' AND EXISTS(SELECT 1 FROM bookmarks b WHERE b.user_id=? AND b.question_id=q.id)';args.push(user?.id??'');}
-    if(filter==='due') {where+=' AND EXISTS(SELECT 1 FROM revision r WHERE r.user_id=? AND r.question_id=q.id AND r.due<=?)';args.push(user?.id??'',clock());}
-    if(['new','attempted','incorrect'].includes(filter)){
-      const check=filter==='incorrect'?" AND json_extract(i.option_order,'$[' || i.selected || ']')<>json_extract(v.body,'$.answer') AND s.id=(SELECT newest.id FROM session_items ni JOIN sessions newest ON newest.id=ni.session_id WHERE ni.question_id=q.id AND ni.selected IS NOT NULL AND newest.user_id=s.user_id AND newest.finished IS NOT NULL ORDER BY newest.finished DESC,newest.rowid DESC LIMIT 1)":"";
-      const finished=filter==='incorrect'?' AND s.finished IS NOT NULL':'';
-      where+=' AND '+(filter==='new'?'NOT ':'')+'EXISTS(SELECT 1 FROM session_items i JOIN sessions s ON s.id=i.session_id JOIN question_versions v ON v.question_id=i.question_id AND v.version=i.question_version WHERE s.user_id=? AND i.question_id=q.id AND i.selected IS NOT NULL'+finished+check+')';
-      args.push(user?.id??'');
-    }
-    return {where,args};
-  }
   function start(user,input) {
-    const settings=selection.parse(input), b=blueprint(), now=clock();
-    const challengeDate=()=>{
-      const local=new Date(dateKey(now)+'T00:00:00Z');
-      if(settings.challenge?.startsWith('Weekly')) local.setUTCDate(local.getUTCDate()-(local.getUTCDay()+6)%7);
-      if(settings.challenge?.startsWith('Weekend')) local.setUTCDate(local.getUTCDate()-(local.getUTCDay()+1)%7);
-      return local.toISOString().slice(0,10);
-    };
-    if(settings.challenge){
-      const key='challenge:'+settings.challenge+':'+challengeDate();
-      const prior=get('SELECT * FROM sessions WHERE user_id=? AND title=? ORDER BY started DESC LIMIT 1',user.id,key);
-      if(prior) return readSession(user,sessionRow(user,prior.id));
+    const plan=sessionPlan(user,input,blueprint(),clock(),subjects);
+    if(plan.challenge) {
+      const prior=get('SELECT id FROM sessions WHERE user_id=? AND title=? ORDER BY started DESC LIMIT 1',user.id,plan.challenge);
+      if(prior)return readSession(user,sessionRow(user,prior.id));
     }
-    const choose=(s,count)=>{
-      const {where,args}=candidates(user,s);
-      const rows=s.paper
-        ?all("SELECT q.id,q.version FROM published_questions q WHERE "+where+" ORDER BY COALESCE(json_extract(q.body,'$.number'),999999),q.id LIMIT ?",...args,count)
-        :all(`WITH eligible AS MATERIALIZED (
-            SELECT q.id,q.version,q.subject,q.topic,
-              COALESCE(json_extract(q.body,'$.family'),q.id) AS family,
-              COALESCE(json_extract(q.body,'$.variantGroup'),q.id) AS variant_group,
-              ${s.filter==='all'||s.mode==='mock'?`EXISTS(SELECT 1 FROM session_items i JOIN sessions history ON history.id=i.session_id
-                WHERE i.question_id=q.id AND history.user_id=? AND i.selected IS NOT NULL)`:'0'} AS seen,
-              RANDOM() AS draw
-            FROM published_questions q WHERE ${where}
-          ), by_variant AS (
-            SELECT *,ROW_NUMBER() OVER(PARTITION BY subject,topic,variant_group ORDER BY seen,draw) AS variant_turn FROM eligible
-          ), by_family AS (
-            SELECT *,ROW_NUMBER() OVER(PARTITION BY subject,topic,family ORDER BY variant_turn,seen,draw) AS family_turn FROM by_variant
-          ), by_topic AS (
-            SELECT *,ROW_NUMBER() OVER(PARTITION BY subject,topic ORDER BY variant_turn,family_turn,seen,draw) AS topic_turn FROM by_family
-          )
-          SELECT id,version FROM by_topic ORDER BY variant_turn,family_turn,topic_turn,seen,draw LIMIT ?`,
-          ...(s.filter==='all'||s.mode==='mock'?[user.id]:[]),...args,count);
-      if(rows.length<count) fail(409,'This selection has '+rows.length+' eligible questions. '+count+' were requested.');
-      return rows;
-    };
-    const mock=settings.mode==='mock';
-    const diagnostic=settings.mode==='diagnostic';
-    const split=diagnostic?{ga:5,en:5,num:5,rea:5}:b.split;
-    const rows=(mock||diagnostic)?shuffle(Object.entries(split).flatMap(([subject,count])=>choose({mode:'mock',subject,filter:'all'},count))):choose(settings,settings.count);
+    const groups=plan.parts.map(p=>all(...p.query));
     const id=randomUUID();
-    const deadline=mock?now+b.duration*60_000:settings.mode==='timed'?now+Math.ceil(rows.length*b.duration/b.count)*60_000:null;
-    const mode=['mock','timed','diagnostic'].includes(settings.mode)?settings.mode:'learn';
-    const title=diagnostic?'Four-subject diagnostic':settings.family?'Pattern drill · '+settings.family:settings.challenge?'challenge:'+settings.challenge+':'+challengeDate():mock?'AFCAT 01/2027 Full Mock':settings.mode==='revision'?'Spaced Revision':settings.topic || (settings.subject?subjects[settings.subject]:'Mixed Practice');
-    run('INSERT INTO sessions(id,user_id,mode,title,blueprint,started,deadline) VALUES(?,?,?,?,?,?,?)',id,user.id,mode,title,mock?b.version:null,now,deadline);
-    rows.forEach((q,i)=>run('INSERT INTO session_items(session_id,position,question_id,question_version,option_order,visited,started_view) VALUES(?,?,?,?,?,?,?)',id,i,q.id,q.version,encode(shuffle([0,1,2,3])),i===0?1:0,i===0?now:null));
+    savePlan(run,user,id,plan,groups,shuffle);
     return readSession(user,sessionRow(user,id));
   }
   function updateSession(user,input) {
@@ -375,12 +312,12 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
     if(action==='count' || action==='patterns') {
       const settings=selection.parse(input);
       const counts=s=>{
-        const {where,args}=candidates(user,s);
+        const {where,args}=candidates(user,s,clock());
         return get(`SELECT COUNT(*) AS count,COUNT(DISTINCT json_array(q.subject,q.topic,COALESCE(json_extract(q.body,'$.family'),q.id))) AS patterns
           FROM published_questions q WHERE ${where}`,...args);
       };
       if(action==='patterns') {
-        const {where,args}=candidates(user,{...settings,family:''});
+        const {where,args}=candidates(user,{...settings,family:''},clock());
         return all(`SELECT json_extract(q.body,'$.family') AS family,COUNT(*) AS count
           FROM published_questions q WHERE ${where} AND json_extract(q.body,'$.family') IS NOT NULL GROUP BY family ORDER BY family`,...args);
       }

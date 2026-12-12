@@ -220,6 +220,12 @@ test('expanded packs preserve existing attempts, cover all topics, and seed each
   const mock=call('start',{mode:'mock'});
   const mockTopics=new Set(mock.questions.map(q=>q.subject+'|'+q.topic));
   assert.ok(mockTopics.size>=40,'Full mock should sample broadly');
+  const varied=call('start',{mode:'mock',mockMix:'varied'});
+  assert.equal(new Set([...mock.questions,...varied.questions].map(q=>q.id)).size,200);
+  for(const [subject,count] of Object.entries(d.blueprint.split)){
+    assert.equal(varied.questions.filter(q=>q.subject===subject).length,count);
+  }
+  assert.equal(varied.deadline-varied.started,7200000);
   assert.ok(mock.questions.every(q=>q.answer===undefined&&q.source===undefined&&q.family===undefined));
   const pattern=call('patterns',{subject:'num',topic:'Time and Work'}).find(row=>row.count>=5);
   assert.ok(pattern);
@@ -296,4 +302,11 @@ test('daily identities, mastery, diagnostic coverage and drill credit',async t=>
     const record=admin('inventory',{query:item.id}).records.find(q=>q.id===item.id);
     return record.options[record.answer];
   }});
+});
+
+test('retries use a completed attempt and daily challenges reset on schedule',async t=>{
+  const {store,use,advance}=fixture(t);
+  const token=store.api('guest').cookie;
+  const {checkRetries}=await import('./study-workflows.mjs');
+  await checkRetries({call:use,another:(action,args)=>store.api(action,args,token),advance});
 });

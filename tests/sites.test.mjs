@@ -105,12 +105,13 @@ test('Worker boots a fresh database, loads all practice packs and preserves asse
   }))},admin);
   assert.equal(imported.imported,500);
   assert.equal((await adminStore().api('inventory',{state:'draft'},admin)).count,500);
-  const {checkStudyWorkflows,checkAutosave,checkTimeAndOrder,checkPlanning}=await import('./study-workflows.mjs');
+  const {checkStudyWorkflows,checkAutosave,checkTimeAndOrder,checkPlanning,checkRetries}=await import('./study-workflows.mjs');
   const learner=(await store().api('guest')).cookie;
   await checkPlanning({call:(a,b)=>store().api(a,b,learner),advance:ms=>{time+=ms;},lookup:item=>{
     const q=JSON.parse(sql.prepare('SELECT body FROM question_versions WHERE question_id=? AND version=?').get(item.id,item.version).body);
     return q.options[q.answer];
   }});
+  await checkRetries({call,another:(a,b)=>store().api(a,b,learner),advance:ms=>{time+=ms;}});
   const timing=(await store().api('guest')).cookie;
   await checkTimeAndOrder({call:(a,b)=>store().api(a,b,timing),advance:ms=>{time+=ms;}});
   const student=(await store().api('guest')).cookie;
