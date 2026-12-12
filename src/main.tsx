@@ -4,24 +4,21 @@ import { TopicGuide } from './guides';
 import { Notebook } from './progress';
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Activity, BookOpen, Bookmark, CalendarDays, CircleHelp, ClipboardCheck, Eclipse, Globe2, GraduationCap, LayoutDashboard, LibraryBig, Menu, Plane, RotateCcw, Settings2, Shield, Sparkles, Target, UserRound, X, Zap } from 'lucide-react';
+import { Navigation, Topbar, names } from './navigation';
+import '@fontsource-variable/dm-sans';
 import { api, ids, type Task, type CardProgress, type Dash, type Session, type Practice } from './types';
-import { Dashboard } from './ui';
-import { Account, Analytics, Challenges, Curriculum, CurrentAffairs, defaultPractice, Mocks, Papers, PracticePage } from './study';
+import { Dashboard } from './dashboard';
+import { Account, Analytics, Challenges, Curriculum, CurrentAffairs, ExamPaperAnalysis, Papers } from './study';
+import { defaultPractice, Mocks, PracticePage } from './practice';
 import { Player } from './player';
 import { Admin } from './admin';
 import './style.css';
 
-const groups=[
-  {label:'STUDENT WORKSPACE',items:[['dashboard','Dashboard',LayoutDashboard],['curriculum','My Curriculum',GraduationCap],['practice','Practice MCQs',BookOpen],['papers','Previous-Year Papers',LibraryBig],['examstyle','2027 Exam-Style Questions',Target],['mocks','Full Mock Tests',ClipboardCheck]]},
-  {label:'STUDY RESOURCES',items:[['defence','Defence GK',Shield],['affairs','Current Affairs',Globe2],['mentor','AI Mentor',Sparkles],['challenge','Daily Challenge',Zap]]},
-  {label:'PROGRESS',items:[['mistakes','Mistake Notebook',CircleHelp],['revision','Revision Center',RotateCcw],['analytics','Analytics',Activity],['bookmarks','Bookmarks',Bookmark]]},
-  {label:'ACCOUNT',items:[['profile','Profile',UserRound],['admin','Admin Panel',Settings2]]}
-] as const;
-const names:Record<string,string>=Object.fromEntries(groups.flatMap(group=>group.items.map(([key,label])=>[key,label])));
-const route=()=>location.hash.slice(1)||'dashboard';
+// Page links use a route fragment. Continue to accept existing bookmarks and lesson URLs.
+const route=()=>location.hash.replace(/^#\/?/,'')||'dashboard';
 function App() {
   const [path,setPath]=useState(route),[data,setData]=useState<Dash|null>(null),[session,setSession]=useState<Session|null>(null),[selection,setSelection]=useState<Partial<Practice>>({}),[variant,setVariant]=useState(0),[mentor,setMentor]=useState<{id:string;index:number}|undefined>(),[error,setError]=useState(''),[sessionError,setSessionError]=useState(''),[menu,setMenu]=useState(false),[dark,setDark]=useState(()=>localStorage.getItem('afcat-theme')==='dark');
+  const [collapsed,setCollapsed]=useState(()=>localStorage.getItem('afcat-nav')==='compact');
   const section=path.split('/')[0];
   const subpage=ids.find(id=>id===path.split('/')[1]);
   const sessionId=path.startsWith('session/')?path.slice(8):'';
@@ -102,7 +99,7 @@ function App() {
     }
     return()=>{active=false;};
   },[sessionId,session?.id]);
-  function go(next:string){setMenu(false);if(route()===next){window.scrollTo(0,0);return;}location.hash=next;}
+  function go(next:string){setMenu(false);if(route()===next){window.scrollTo(0,0);return;}location.hash='/'+next;}
   function practice(settings:Partial<Practice>) {setSelection(settings);setVariant(v=>v+1);go('practice');}
   async function start(settings:Practice){
     if(!data?.account)await api('guest');
@@ -122,7 +119,7 @@ function App() {
       try{await api('task',{id,key,done});}finally{await refresh();}
     };
     if(section==='curriculum' && path.split('/').length>2)return <TopicGuide key={path} path={path} task={task} data={data} practice={practice}/>;
-    if(section==='curriculum')return <Curriculum key={path} initial={subpage} diagnostic={()=>start({...defaultPractice,mode:'diagnostic'})}
+    if(section==='curriculum')return <Curriculum key={path} initial={subpage} baseline={path==='curriculum/baseline'} diagnostic={()=>start({...defaultPractice,mode:'diagnostic'})}
       open={open} data={data} practice={practice} go={go} task={task}/>;
     if(section==='revision'){
       const rate:RateCard=async(key,recalled)=>{
@@ -140,7 +137,7 @@ function App() {
     }
     switch(path){
       case 'practice':return <PracticePage key={'practice'+variant} data={data} initial={selection} start={start}/>;
-      case 'examstyle':return <PracticePage key={path} kind={path} data={data} initial={{mode:'examstyle'}} start={start}/>;
+      case 'examstyle':return <><PracticePage key={path} kind={path} data={data} initial={{mode:'examstyle'}} start={start}/><ExamPaperAnalysis data={data}/></>;
       case 'defence':return <PracticePage key={path} kind={path} data={data} initial={{subject:'ga',topic:'Defence',count:5}} start={start}/>;
       case 'mistakes':return <><PracticePage key={path} kind={path} data={data} initial={{filter:'incorrect',count:1}} start={start}/><Notebook signedIn={!!data.account} practice={practice}/></>;
       case 'bookmarks':return <PracticePage key={path} kind={path} data={data} initial={{filter:'bookmarked',count:1}} start={start}/>;
@@ -152,23 +149,23 @@ function App() {
       case 'profile':return <Account key={data.account?.email??'new'} data={data} go={go} refresh={refresh}/>;
       case 'mentor':return <Mentor key={mentor?.id??'mentor'} data={data} selected={mentor} practice={practice}/>;
       case 'admin':return <Admin data={data} refresh={refresh} signin={()=>go('profile')}/>;
-      default:return <Dashboard data={data} go={go} practice={practice} open={open}/>;
+      default:return <Dashboard data={data} task={task} go={go} practice={practice} open={open}/>;
     }
   }
-  return <div className="app">
+  return <div className={'app'+(collapsed?' compact-rail':'')+(sessionId?' in-attempt':'')}>
   <a className="skip" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content')?.focus();}}>Skip to content</a>
-  {menu&&<button className="mobile-shade" aria-label="Dismiss menu" tabIndex={-1} onClick={()=>setMenu(false)}/>}
-  <aside ref={drawer} id="workspace-navigation" className={'sidebar '+(menu?'shown':'')} aria-label="Main navigation">
-    <button className="brand" onClick={()=>go('dashboard')}><span className="brand-icon"><Plane size={22}/></span><span><strong>AFCAT</strong><small>COMMAND CENTER</small></span></button>
-    <button className="icon-button close-menu" aria-label="Close menu" onClick={()=>setMenu(false)}><X size={20}/></button>
-    <nav>{groups.map(g=><div className="nav-group" key={g.label}><p>{g.label}</p>{g.items.map(([key,label,Icon])=><a key={key} className={section===key?'active':''} href={'#'+key} aria-current={section===key?'page':undefined} onClick={e=>{e.preventDefault();navigate(key);}}><Icon size={16} strokeWidth={1.85}/><span>{label}</span></a>)}</div>)}</nav>
-    <div className="sidebar-foot"><span className="brand-mini"><Shield size={14}/></span><div>Independent AFCAT preparation</div></div>
-  </aside>
+  <Navigation data={data} section={section} menu={menu} drawer={drawer} close={()=>setMenu(false)}
+    collapsed={collapsed} navigate={navigate}/>
   <div className="workspace" ref={workspace}>
-    <header className="topbar"><div className="breadcrumb"><button ref={menuButton} aria-controls="workspace-navigation" className="icon-button open-menu" aria-label="Open navigation" aria-expanded={menu} onClick={()=>setMenu(!menu)}><Menu size={21}/></button><span>Workspace</span><i>/</i><strong>{sessionId?'Question session':names[section]??'Dashboard'}</strong></div>
-    <div className="top-actions"><button className="icon-button" aria-label={dark?'Use light theme':'Use dark theme'} onClick={()=>setDark(!dark)}><Eclipse size={19}/></button><span className="top-divider"/><button className="avatar" aria-label="Open profile" onClick={()=>go('profile')}>{data?.profile.name.slice(0,1).toUpperCase()??'C'}</button></div></header>
+    <Topbar data={data} section={section} navigate={navigate} menu={menu} openMenu={()=>setMenu(true)}
+      menuButton={menuButton} dark={dark} onTheme={()=>setDark(!dark)} collapsed={collapsed}
+      collapse={()=>{setCollapsed(!collapsed);localStorage.setItem('afcat-nav',collapsed?'expanded':'compact');}}/>
     <main className="content" id="main-content" tabIndex={-1}>{data&&error&&<p className="error" role="alert">{error}</p>}{page()}</main>
-    <footer className="footer"><span>AFCAT Command Center</span>{data&&<a href={data.research.notification}>Official examination notice</a>}</footer>
+    {!sessionId&&<footer className="footer">
+      <span>Independent AFCAT preparation</span>
+      <span className="motto">Prepare with Precision. Aim Higher.</span>
+      {data&&<a href={data.research.notification}>Official examination notice</a>}
+    </footer>}
   </div></div>;
 }
 createRoot(document.getElementById('root')!).render(<App/>);

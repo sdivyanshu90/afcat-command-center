@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CalendarDays, Check, RotateCcw } from 'lucide-react';
 import { guides } from './guides/catalog';
-import { defaultPractice, PracticePage } from './study';
+import { defaultPractice, PracticePage } from './practice';
 import { fmtDate, guidePath, ids, safeUrl, subjectShort, type CardProgress, type Dash, type Practice, type Recall, type Subject } from './types';
 import { Section } from './ui';
 

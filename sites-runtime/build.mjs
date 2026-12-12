@@ -37,10 +37,15 @@ const seedSummary={
 };
 db.close();
 rmSync(scratchDirectory,{recursive:true,force:true});
-const mimes={'.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png'};
+const mimes={'.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.woff2':'font/woff2'};
 const asset=(file,type)=>[type,readFileSync('dist/client/'+file).toString('base64')];
-const assets={'/':asset('index.html','text/html; charset=utf-8'),'/flight.png':['image/webp',readFileSync('sites-runtime/flight.webp').toString('base64')]};
-for(const file of readdirSync('dist/client/assets')) assets['/assets/'+file]=asset('assets/'+file,mimes[file.slice(file.lastIndexOf('.'))]);
+const assets={'/':asset('index.html','text/html; charset=utf-8'),'/wing.svg':asset('wing.svg','image/svg+xml'),
+  '/dm-sans-license.txt':asset('dm-sans-license.txt','text/plain; charset=utf-8')};
+for(const file of readdirSync('dist/client/assets')) {
+  const type=mimes[file.slice(file.lastIndexOf('.'))];
+  if(!type)throw Error('Unexpected client asset type: '+file);
+  assets['/assets/'+file]=asset('assets/'+file,type);
+}
 const hosting=JSON.parse(readFileSync('.openai/hosting.json','utf8'));
 const generated=JSON.stringify({seedChunks,seedSummary,assets,expectedOrigin:hosting.expected_origin??''});
 await build({

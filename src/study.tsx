@@ -1,74 +1,49 @@
 import { PreparationStages, StudyOutlook } from './outlook';
 import { ScoreHistory, TopicProgress, Week } from './insights';
-import { PracticeGuide } from './guides';
+import { defaultPractice } from './practice';
 import { guides } from './guides/catalog';
 import { Diagnostic, SessionHistory } from './progress';
 import { useEffect, useState } from 'react';
-import { CalendarDays, Clock3 } from 'lucide-react';
-import { api, ids, fmtDate, subjectShort, subjectDetails, safeUrl, type Dash, type Practice, type Subject, type Profile, openTask, studyTask, guidePath, type Task, reviewLabel, duration } from './types';
-import { Empty, Section, subjectIcons } from './ui';
-export const defaultPractice:Practice={mode:'learn',subject:'',topic:'',subtopic:'',difficulty:'',filter:'all',count:10};
-export function PracticePage({data,initial,start,kind='practice'}:{data:Dash;initial:Partial<Practice>;start:(options:Practice)=>Promise<void>;kind?:string}) {
-  const [settings,setSettings]=useState<Practice>({...defaultPractice,...initial}),[count,setCount]=useState<{count:number;patterns:number;records:number}|null>(null),[patterns,setPatterns]=useState<{family:string;count:number}[]>([]),[error,setError]=useState(''),[countError,setCountError]=useState(''),[busy,setBusy]=useState(false);
-  const topicRows=ids.filter(id=>!settings.subject||id===settings.subject).flatMap(id=>data.taxonomy[id]);
-  const subtopics=Array.from(new Set(data.inventory.filter(row=>(!settings.subject||row.subject===settings.subject)&&(!settings.topic||row.topic===settings.topic)).map(row=>row.subtopic))).sort();
-  useEffect(()=>{let active=true;setCount(null);setCountError('');api<{count:number;patterns:number;records:number}>('count',settings).then(r=>{if(active)setCount(r);}).catch(e=>{if(active)setCountError(e.message);});return()=>{active=false;};},[settings]);
-  const {mode,subject,topic,subtopic,difficulty,filter,reason,review}=settings;
-  const suits=kind==='practice'||kind==='examstyle';
-  useEffect(()=>{
-    let active=true;setPatterns([]);
-    if(suits&&topic&&filter!=='unseenGroup')api<{family:string;count:number}[]>('patterns',{mode,subject,topic,subtopic,difficulty,filter,reason,review}).then(r=>{if(active)setPatterns(r);}).catch(e=>{if(active)setCountError(e.message);});
-    return()=>{active=false;};
-  },[suits,mode,subject,topic,subtopic,difficulty,filter,reason,review]);
-  function change<K extends keyof Practice>(key:K,value:Practice[K]) {setSettings(previous=>({...previous,[key]:value,...(key==='filter'&&value!=='incorrect'?{reason:''}:{}),...(key==='subject'?{topic:'',subtopic:'',family:''}:key==='topic'?{subtopic:'',family:''}:['subtopic','difficulty','filter'].includes(key)?{family:''}:{})}));setError('');}
-  const title:Record<string,string>={practice:'Practice MCQs',defence:'Defence GK',examstyle:'AFCAT 2027 Exam-Style Questions',mistakes:'Mistake Notebook',bookmarks:'Bookmarks',revision:'Revision Center'};
-  const help:Record<string,string>={defence:'Study public-domain service history, institutions and defence awareness.',examstyle:'Original practice based on the 01/2027 syllabus and formats observed in official model papers.',mistakes:'Reattempt questions you got wrong on your most recent completed try.',bookmarks:'Build a practice set from questions you bookmarked.',revision:'Review questions when their recall interval comes due.'};
-  return <>
-    {kind!=='revision'&&<Section title={title[kind]} desc={help[kind]??'Mix question patterns for broader practice, or drill one pattern with fresh variants.'}/>}
-    {review&&<div className="notice"><strong>{reviewLabel[review.kind]} questions from this attempt</strong>
-      <p>The drill uses currently published versions. Withdrawn questions stay in the original review.</p>
-      <div className="actions"><a href={'#session/'+review.id}>View original results</a>
-        <button className="text-button" onClick={()=>change('review',undefined)}>Clear attempt filter</button></div></div>}
-    {suits&&<div className="subject-grid select-subjects">{ids.map((id,i)=>{const Icon=subjectIcons[id];return <button key={id} className={'card subject-card '+(settings.subject===id?'chosen':'')} aria-pressed={settings.subject===id} onClick={()=>change('subject',settings.subject===id?'':id)}><div className={'icon-box '+['sky','violet','orange','mint'][i]}><Icon size={21}/></div><strong>{subjectShort[id]}</strong><span>{subjectDetails[id]}</span><small>{data.inventory.filter(r=>r.subject===id).reduce((n,r)=>n+r.count,0)} published</small></button>;})}</div>}
-    <div className="card panel narrow-panel"><h2>{kind==='revision'?'Custom MCQ review':'Configure session'}</h2><form className="form-grid" onSubmit={async e=>{e.preventDefault();setBusy(true);try{await start(settings);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}>
-      <label>Subject<select aria-label="Subject" value={settings.subject} disabled={kind==='defence'} onChange={e=>change('subject',e.target.value)}><option value="">Mixed subjects</option>{ids.map(id=><option value={id} key={id}>{data.subjects[id]}</option>)}</select></label>
-      <label>Topic<select aria-label="Topic" value={settings.topic} disabled={kind==='defence'} onChange={e=>change('topic',e.target.value)}><option value="">All topics</option>{[...new Set(topicRows.map(t=>t[0]))].sort().map(t=><option key={t}>{t}</option>)}</select></label>
-      <label>Subtopic<select aria-label="Subtopic" value={settings.subtopic} onChange={e=>change('subtopic',e.target.value)}><option value="">All subtopics</option>{subtopics.map(t=><option key={t}>{t}</option>)}</select></label>
-      <label>Difficulty<select aria-label="Difficulty" value={settings.difficulty} onChange={e=>change('difficulty',e.target.value)}>{['','Easy','Medium','Hard'].map(x=><option value={x} key={x}>{x||'All levels'}</option>)}</select></label>
-      {suits&&kind!=='examstyle'&&<label>Session timing<select value={settings.mode} onChange={e=>change('mode',e.target.value)}><option value="learn">Untimed learning</option><option value="timed">Timed practice</option></select></label>}
-      {suits&&<label>Question history<select value={settings.filter} onChange={e=>change('filter',e.target.value)}>{[['all','Any question'],['new','Unattempted'],...(!review?[['unseenGroup','New facts and patterns · one each']]:[]),['attempted','Previously attempted'],['incorrect','Most recently incorrect'],['bookmarked','Bookmarked']].map(([key,label])=><option value={key} key={key}>{label}</option>)}</select></label>}
-      {suits&&settings.filter!=='unseenGroup'&&settings.topic&&(patterns.length>0||settings.family)&&<label>Practice pattern<select aria-label="Practice pattern" value={settings.family??''} onChange={e=>change('family',e.target.value)}><option value="">Mix patterns</option>{settings.family&&!patterns.some(p=>p.family===settings.family)&&<option value={settings.family}>{settings.family}</option>}{patterns.map(p=><option key={p.family} value={p.family}>{p.family} · {p.count}</option>)}</select></label>}
-      {(suits||kind==='defence')&&topic&&<PracticeGuide subject={subject} topic={topic}/>}
-      {filter==='unseenGroup'&&<p className="full">Each set uses one question per unseen group. Related variants share a fact or passage where tagged. Other questions use their practice pattern or standalone ID. Once you answer one, the group leaves this queue.</p>}
-      {settings.reason&&<p className="full">Mistake reason · {settings.reason}</p>}
-      <label>Question count<input type="number" min="1" max="100" list="practice-counts" value={settings.count||''} required onChange={e=>change('count',Number(e.target.value))}/><datalist id="practice-counts">{[5,10,20,25,50,100].map(n=><option key={n} value={n}/>)}</datalist></label>
-      {mode==='timed' && settings.count>0&&<p className="full">Time limit · {duration(Math.round(settings.count*data.blueprint.duration*60/data.blueprint.count))} at full mock pace.</p>}
-      <div className="full"><p className="notice" role="status">{countError|| (count===null?'Checking inventory…':(filter==='unseenGroup'?count.count+' unseen groups from '+count.records+' eligible questions':count.count+' eligible questions across '+count.patterns+' patterns or standalone items')+(settings.count>count.count?' · Reduce the count or broaden the filters.':'.'))}</p>{error&&<p role="alert" className="error">{error}</p>}<div className="actions"><button className="primary" disabled={busy||count===null||settings.count>count.count||settings.count<1}>{busy?'Starting…':'Start session'}</button>
-        {count&&count.count>0&&settings.count>count.count&&<button type="button" className="secondary" onClick={()=>change('count',Math.min(100,count.count))}>Use {Math.min(100,count.count)} available</button>}
-      </div></div>
-    </form></div>
-    {kind==='examstyle'&&<ExamPaperAnalysis data={data}/>}
-  </>;
-}
-export function Curriculum({data:d,practice,go,task,diagnostic,open,initial}:{initial?:Subject;diagnostic:()=>Promise<void>;open:(id:string)=>void;data:Dash;practice:(s:Partial<Practice>)=>void;go:(p:string)=>void;task:(task:Task,done:boolean)=>Promise<void>}) {
+import { CalendarDays, Check, BookOpen, ClipboardList, RefreshCcw, ShieldCheck } from 'lucide-react';
+import { api, ids, fmtDate, subjectShort, safeUrl, type Dash, type Practice, type Subject, type Profile, openTask, studyTask, guidePath, type Task, duration } from './types';
+import { Empty, Section } from './ui';
+export function Curriculum({data:d,practice,go,task,diagnostic,open,initial,baseline}:{initial?:Subject;baseline?:boolean;diagnostic:()=>Promise<void>;open:(id:string)=>void;data:Dash;practice:(s:Partial<Practice>)=>void;go:(p:string)=>void;task:(task:Task,done:boolean)=>Promise<void>}) {
   const [subject,setSubject]=useState<Subject>(initial??d.profile.priority), [error,setError]=useState(''),[saving,setSaving]=useState('');
-  return <><Section title="My Curriculum" desc={d.profile.level+' pathway · '+d.stage}><div className="actions"><button className="secondary" onClick={()=>go('profile')}>Edit study profile</button></div></Section>
-    <Diagnostic data={d} start={diagnostic} practice={practice} open={open}/>
-    <PreparationStages data={d}/>
-    <div className="card panel"><h2>Today’s schedule</h2><p>{d.profile.minutes} minutes · {d.profile.scope==='all'?'All subjects':subjectShort[d.profile.priority]+' only'}</p>{error&&<p className="error" role="alert">{error}</p>}
-      <p className="notice">{d.reason}</p>
+  function jumpTo(id:string){
+    const target=document.getElementById(id);
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block:'start'});
+  }
+  useEffect(()=>{
+    if(initial||baseline)jumpTo(initial?'syllabus':'baseline');
+  },[initial,baseline]);
+  return <>
+    <Section title="My Curriculum" desc={d.profile.level+' pathway · '+d.stage}>
+      <div className="actions">
+        <button className="secondary" onClick={()=>go('profile')}>Edit study profile</button>
+        <button className="primary" onClick={()=>jumpTo('syllabus')}>Browse syllabus</button>
+      </div>
+    </Section>
+    <div className="curriculum-layout">
+      <section className="card panel today-schedule"><h2>Today’s schedule</h2><p>{d.profile.minutes} minutes · {d.profile.scope==='all'?'All subjects':subjectShort[d.profile.priority]+' only'}</p>{error&&<p className="error" role="alert">{error}</p>}
+      <p className="plan-reason">{d.reason}</p>
       <div className="lesson-list">{d.tasks.map(t=><div className="lesson-row" key={t.key}>
-        <label className="check"><input type="checkbox" checked={t.done} disabled={!!saving} onChange={async e=>{
+        <label className="day-check"><input type="checkbox" aria-label={'Complete '+t.title} checked={t.done} disabled={!!saving} onChange={async e=>{
           setSaving(t.id);setError('');
           try{await task(t,e.target.checked);}catch(err){setError((err as Error).message);}finally{setSaving('');}
-        }}/><span className="sr-only">Complete {t.title}</span></label>
-        <div><strong>{t.title}</strong><p>{t.objective}</p><small>{t.minutes} min{t.questions?' · '+t.questions+' questions · '+(t.difficulty||'Mixed levels'):''}{saving===t.id?' · Saving…':t.done?' · Completed':''}</small></div>
-        <button className="secondary" onClick={()=>openTask(t,d.profile,practice,go)}>{studyTask(t)?'Study guide':t.route==='practice'?'Practise':'Open'}</button>
+        }}/><span><Check size={14} strokeWidth={3} aria-hidden/></span></label>
+        <div><h3>{t.title}</h3><p>{t.objective}</p><small>{t.minutes} min{t.questions?' · '+t.questions+' questions · '+(t.difficulty||'Mixed levels'):''}{saving===t.id?' · Saving…':t.done?' · Completed':''}</small></div>
+        <button className="text-button" onClick={()=>openTask(t,d.profile,practice,go)}>{studyTask(t)?'Study guide':t.route==='practice'?'Practise':'Open'}</button>
       </div>)}</div>
       {d.earlier.length>0&&<p className="notice">Completed earlier today · {[...new Set(d.earlier.map(item=>item.topic))].join(', ')}</p>}
+      </section>
+      <aside>
+        <StudyOutlook data={d} practice={practice}/>
+        <PreparationStages data={d}/>
+      </aside>
     </div>
-    <StudyOutlook data={d} practice={practice}/>
-    <div className="card panel"><div className="panel-title"><div><h2>Syllabus map</h2><p>Priorities reflect syllabus relevance and prerequisite value.</p></div><a href={d.research.notification}>IAF notification</a></div><div className="tabs">{ids.map(id=><button key={id} className={subject===id?'active':''} onClick={()=>setSubject(id)}>{subjectShort[id]}</button>)}</div>
+    <Diagnostic data={d} start={diagnostic} practice={practice} open={open}/>
+    <div className="card panel syllabus-map" id="syllabus" tabIndex={-1}><div className="panel-title"><div><h2>Syllabus map</h2><p>Priorities reflect syllabus relevance and prerequisite value.</p></div><a href={d.research.notification}>IAF notification</a></div><div className="tabs">{ids.map(id=><button key={id} aria-pressed={subject===id} className={subject===id?'active':''} onClick={()=>setSubject(id)}>{subjectShort[id]}</button>)}</div>
       {d.taxonomy[subject].map(([name,objective,sub,priority])=>{
         const available=d.inventory.filter(row=>row.subject===subject&&row.topic===name).reduce((n,row)=>n+row.count,0);
         const opportunity=d.topics.find(row=>row.topic===name&&row.subject===subject);
@@ -76,7 +51,7 @@ export function Curriculum({data:d,practice,go,task,diagnostic,open,initial}:{in
       })}
     </div></>;
 }
-function ExamPaperAnalysis({data}:{data:Dash}) {
+export function ExamPaperAnalysis({data}:{data:Dash}) {
   const research=data.research, analysis=research.analysis;
   return <section className="card panel">
     <h2>Exam paper analysis</h2>
@@ -154,21 +129,6 @@ export function CurrentAffairs({data:d}:{data:Dash}) {
     </div>
   </>;
 }
-export function Mocks({data:d,start,open}:{data:Dash;start:(p:Practice)=>Promise<void>;open:(id:string)=>void}) {
-  const [error,setError]=useState(''),[busy,setBusy]=useState(false),[counts,setCounts]=useState<Record<string,number>|null>(null);
-  useEffect(()=>{api<{bySubject:Record<string,number>}>('count',{mode:'mock'}).then(r=>setCounts(r.bySubject)).catch(e=>setError(e.message));},[]);
-  const [mockMix,setMix]=useState<'broad'|'varied'>('broad');
-  const shortage=counts?ids.filter(id=>counts[id]<d.blueprint.split[id]):[];
-  return <><Section title="Full Mock Tests" desc="Practise with the AFCAT time limit, navigation and raw marking rules."/>
-    <div className="card panel mock-panel"><div className="icon-box sky"><Clock3 size={24}/></div><h2>{d.blueprint.label} full-length mock</h2><p>{d.blueprint.count} unique questions · {d.blueprint.duration} minutes · {d.blueprint.count*d.blueprint.correct} maximum raw marks</p><p>+{d.blueprint.correct} correct · {d.blueprint.wrong} incorrect · {d.blueprint.blank} unattempted</p><div className="stages">{ids.map(id=><span className="pill" key={id}>{subjectShort[id]} · {d.blueprint.split[id]}</span>)}</div><p>Practice subject split · Blueprint v{d.blueprint.version}</p>{shortage.length>0&&<p role="alert" className="error">Insufficient published questions in {shortage.map(id=>subjectShort[id]).join(', ')}.</p>}{error&&<p className="error" role="alert">{error}</p>}
-    <div className="mix-picker" role="group" aria-label="Practice topic mix">
-      <button className="secondary" aria-pressed={mockMix==='broad'} onClick={()=>setMix('broad')}><strong>Broad coverage</strong><span>Spread questions across available topics.</span></button>
-      <button className="secondary" aria-pressed={mockMix==='varied'} onClick={()=>setMix('varied')}><strong>Varied mix</strong><span>Rotate question patterns and let the topic mix vary.</span></button>
-    </div>
-    <p className="mix-note">Both are practice distributions. The official notice gives no fixed subject split.</p>
-    <button className="primary" disabled={busy||!counts||shortage.length>0} onClick={async()=>{setBusy(true);try{await start({...defaultPractice,mode:'mock',mockMix});}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}>{busy?'Preparing mock…':'Start full mock'}</button></div>
-    <SessionHistory kind="mock" signedIn={!!d.account} open={open}/></>;
-}
 export function Analytics({data:d,open,practice}:{data:Dash;open:(id:string)=>void;practice:(settings:Partial<Practice>)=>void}) {
   const rows=d.recentCompleted;
   const slow=[...d.topics].filter(t=>t.attempts>=3&&t.seconds>0)
@@ -197,13 +157,17 @@ export function Challenges({data,start,open}:{data:Dash;start:(s:Practice)=>Prom
   const [message,setMessage]=useState(''),[busy,setBusy]=useState(false);
   return <><Section title="Daily Challenge" desc="Daily sets refresh at midnight in India. The weekly set starts on Monday and weekend revision on Saturday."/>
     {message&&<p className="error" role="alert">{message}</p>}
-    <div className="subject-grid">{data.assignments.map(({title,subject,topic,count,attempt})=>{
+    <section className="card panel challenge-list"><div className="panel-title">
+      <h2>{data.assignments.filter(row=>row.attempt?.result).length} of {data.assignments.length} completed</h2>
+      <span>{fmtDate(data.cards.today)}</span>
+    </div>{data.assignments.map(({title,subject,topic,count,attempt})=>{
       const revision=title==='Weekend revision';
       const shortage=revision && !attempt && data.due<count;
-      return <article className="card subject-card challenge-card" key={title}>
-        <div className="icon-box sky"><CalendarDays size={20}/></div>
-        <strong>{title}</strong><span>{count} questions</span>
-        <small>{attempt?.result?attempt.result.score+' / '+attempt.result.total*3+' raw marks':attempt?'In progress':shortage?data.due+' of '+count+' needed for review':'Ready to start'}</small>
+      const Icon=revision?RefreshCcw:subject==='en'?BookOpen:topic==='Defence'?ShieldCheck:subject==='ga'?ClipboardList:CalendarDays;
+      return <article className="challenge-row" key={title}>
+        <span className="challenge-mark">{attempt?.result?<Check aria-label="Completed" size={22}/>:<Icon aria-hidden size={22}/>}</span>
+        <div><h3>{title}</h3>
+        <small>{count} questions · {attempt?.result?attempt.result.score+' / '+attempt.result.total*3+' raw marks':attempt?'In progress':shortage?data.due+' of '+count+' needed for review':'Ready to start'}</small></div>
         <button className="secondary" disabled={busy} onClick={async()=>{
           if(attempt){open(attempt.id);return;}
           if(shortage){location.hash='revision';return;}
@@ -212,7 +176,7 @@ export function Challenges({data,start,open}:{data:Dash;start:(s:Practice)=>Prom
           catch(e){setMessage((e as Error).message);}finally{setBusy(false);}
         }}>{attempt?.result?'Review answers':attempt?'Resume':shortage?'Open revision':'Start challenge'}</button>
       </article>;
-    })}</div></>;
+    })}</section></>;
 }
 export function Account({data:d,go,refresh}:{data:Dash;go:(s:string)=>void;refresh:()=>Promise<void>}) {
   const [profile,setProfile]=useState<Profile>(d.profile),[mode,setMode]=useState<'signup'|'login'>('signup'),[status,setStatus]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);

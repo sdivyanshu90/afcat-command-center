@@ -44,8 +44,21 @@ function request(action,payload={},token='',requestOrigin=origin){
 
 test('Node public output contains only the browser entry point and assets',()=>{
   const root=new URL('../dist/client/',import.meta.url);
-  assert.deepEqual(readdirSync(root).sort(),['assets','flight.png','index.html']);
-  for(const asset of readdirSync(new URL('assets/',root)))assert.match(asset,/^index-[\w-]+\.(js|css)$/);
+  assert.deepEqual(readdirSync(root).sort(),['assets','dm-sans-license.txt','index.html','wing.svg']);
+  for(const asset of readdirSync(new URL('assets/',root)))assert.match(asset,/^(?:index-[\w-]+\.(js|css)|dm-sans-[\w-]+\.woff2)$/);
+});
+
+test('the Site serves local type, its license and the navigation mark',async()=>{
+  const root=new URL('../dist/client/assets/',import.meta.url);
+  const fonts=readdirSync(root).filter(file=>file.endsWith('.woff2'));
+  assert.ok(fonts.length);
+  for(const font of fonts){
+    const res=await worker.fetch(new Request(origin+'/assets/'+font),{});
+    assert.equal(res.headers.get('Content-Type'),'font/woff2');
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()),readFileSync(new URL(font,root)));
+  }
+  assert.match(await (await worker.fetch(new Request(origin+'/dm-sans-license.txt'),{})).text(),/Open Font License/);
+  assert.equal((await worker.fetch(new Request(origin+'/wing.svg'),{})).headers.get('Content-Type'),'image/svg+xml');
 });
 
 test('the embedded browser entry matches the build and contains one React runtime',async()=>{

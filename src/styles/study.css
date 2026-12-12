@@ -1,0 +1,128 @@
+dialog.modal::backdrop{background:#0914289c}
+.save-status{font-size:.875rem;color:var(--muted);font-weight:600}
+
+.plan-title{margin-top:1.5rem}.plan-title h3{margin:0}.week-drills{padding:0;list-style:none}
+.week-drills li{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.875rem .25rem;border-bottom:1px solid var(--line)}
+.week-drills p{font-size:.925rem;margin:.25rem 0}.week-drills button{flex:none}
+.drill-complete strong{color:var(--success)}.week-drills small,.lesson-row small{font-size:.875rem}
+@media(max-width:620px){.week-drills li,.plan-title{align-items:flex-start;flex-direction:column;gap:.5rem}}
+
+
+/* Keep the method, solution and recall exercise together on small screens. */
+.walkthrough{line-height:1.6;max-width:72ch;overflow-wrap:anywhere}
+.walkthrough p{color:var(--text);margin:.45rem 0 .9rem;font-size:1rem;font-weight:400}
+.walkthrough .prerequisite{color:var(--muted);font-size:.9rem;margin:0 0 1.25rem}
+.walkthrough .worked{background:var(--soft);border-left:3px solid var(--accent);border-radius:.35rem;padding:1rem;margin:1.25rem 0}
+.walkthrough .pitfall{font-size:.9rem;margin-bottom:.25rem}
+.walkthrough summary,.practice-guide>summary{cursor:pointer;color:var(--blue);font-size:.95rem;font-weight:650;line-height:1.5;padding:.5rem 0}
+.practice-guide>summary svg{vertical-align:middle;margin-inline:.25rem}
+.practice-guide .walkthrough{margin:1rem 0}
+.walkthrough .text-button{margin-top:.75rem}
+.flashcard{margin:1rem 0;background:var(--soft);border:1px solid var(--line);border-radius:.6rem;padding:1.1rem}
+.flashcard h3{font-size:1.08rem;line-height:1.5;margin:.65rem 0}
+.flash-answer{border-top:1px solid var(--line);margin:.9rem 0;padding:.7rem 0}
+.flash-answer p{color:var(--text)}
+.saved-rating{display:flex;align-items:center;gap:.5rem;font-size:.88rem;color:var(--success)}
+.week-summary{margin-top:1rem;display:flex;gap:.5rem 1rem;flex-wrap:wrap}
+.week-summary span{font-size:.84rem;color:var(--muted)}
+.week-summary strong{display:block;font-size:1.15rem;color:var(--text)}
+.study-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.4rem;margin-top:1.1rem}
+.day-column{display:grid;justify-items:center;gap:.3rem;font-size:.88rem}
+.day-column small{font-size:.75rem}
+.count-bar{display:flex;flex-direction:column;justify-content:flex-end;border-radius:.3rem;width:min(100%,2.25rem);overflow:hidden;height:5.5rem;background:var(--soft)}
+.right-count{background:#20886c}.wrong-count{background:#cb5165}
+.week-key span,.topic-progress small{display:flex;align-items:center;gap:.4rem;color:var(--muted);font-size:.83rem}
+.week-key i{width:.65rem;height:.65rem;border-radius:.15rem}
+.chart{grid-auto-columns:minmax(58px,1fr);padding:.25rem}
+.chart-col{padding:.25rem 0}
+.chart-col small{font-size:.76rem;white-space:nowrap}
+.chart-area{position:relative;height:102px}
+.chart-area:after{content:'';position:absolute;left:0;right:0;bottom:25%;border-top:1px solid var(--muted)}
+.chart-area i{position:absolute;left:0;min-height:1px}
+.chart-area i.below{border-radius:0 0 4px 4px}
+.topic-progress .actions{margin:0;gap:.75rem}
+.topic-progress .pill{margin-left:.5rem}
+@media(max-width:850px){.topic-progress{flex-wrap:wrap}.topic-progress .actions{flex-basis:100%}}
+.debrief-pace{background:var(--soft);padding:1rem;border-radius:.5rem;margin:1rem 0}
+.debrief-pace p{margin:.4rem 0;font-size:.95rem}
+.question-card{scroll-margin-top:5rem}
+.mentor-key{background:var(--soft);border-radius:.5rem;padding:1rem;overflow-wrap:anywhere}
+.mentor-key h2{font-size:1.03rem;line-height:1.5;white-space:pre-wrap}
+.mentor-key p{margin:.6rem 0;color:var(--text);line-height:1.55}
+.mentor-key summary{color:var(--blue);font-weight:650}
+.mentor-reply p{white-space:pre-wrap;overflow-wrap:anywhere}
+.inspect-question{margin:.6rem 0;min-width:16rem}
+.inspect-question summary{font-weight:650;color:var(--blue)}
+.inspect-question li{margin:.35rem 0;overflow-wrap:anywhere}
+.inspect-question p{white-space:pre-wrap;overflow-wrap:anywhere}
+.inspect-question .pill{background:var(--well);color:var(--success)}
+
+.outlook-dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.28rem;margin:1rem 0;max-width:36rem}
+.outlook-dates button{background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:.6rem;display:grid;justify-items:center;gap:.15rem;padding:.6rem .05rem}
+.outlook-dates button[aria-pressed=true]{background:var(--tint);color:var(--blue);border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.outlook-dates small{font-size:.82rem;color:inherit}
+.outlook-topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;margin:.85rem 0}
+.outlook-topics>div{display:grid;align-content:start;gap:.3rem;padding:.85rem;background:var(--soft);border-radius:.6rem}
+.outlook-topics a{font-weight:650;line-height:1.5;overflow-wrap:anywhere}
+.outlook p{line-height:1.6}
+.outlook>small{display:block;line-height:1.5;margin-top:.8rem}
+@media(max-width:620px){.outlook-topics{grid-template-columns:1fr}.outlook-dates{gap:.2rem}.outlook-dates small{font-size:.73rem}.outlook{padding-inline:.85rem}}
+@media(max-width:430px){.outlook-dates{grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem}.outlook-dates small{font-size:.82rem}}
+.curriculum-layout{display:grid;grid-template-columns:1.45fr minmax(385px,1fr);align-items:start;gap:var(--gap)}
+.today-schedule{padding-bottom:1rem}
+.plan-reason{font-size:.93rem;color:var(--text);margin:1rem 0 .25rem;border-left:3px solid var(--accent);padding-left:.85rem}
+.today-schedule .lesson-row{display:grid;grid-template-columns:32px 1fr auto;gap:.8rem;align-items:start;padding-block:1.18rem}
+.today-schedule .lesson-row:has(:checked) h3{color:var(--muted);text-decoration:line-through}
+.today-schedule .day-check{margin-top:-.55rem}
+.today-schedule .lesson-row p{font-size:.95rem}
+.today-schedule .lesson-row .text-button{min-height:38px;margin-top:-.38rem}
+.curriculum-layout .outlook,.stage-tip{padding:1.26rem}
+.outlook .panel-title{align-items:center;color:var(--muted);margin-bottom:.65rem}
+.outlook h2{color:var(--text)}
+.curriculum-layout aside p,.diagnostic-title p{font-size:.94rem}
+.curriculum-layout .outlook .actions{gap:1rem}
+.outlook .actions+.text-button{margin:0}
+.outlook>small{font-size:.82rem}
+.stage-tip summary{margin-top:.72rem;color:var(--blue);font-weight:600;font-size:.93rem}
+.stage-tip ol{line-height:1.9;margin-bottom:0}
+.stage-tip li[aria-current]{font-weight:600;color:var(--blue)}
+.diagnostic,.syllabus-map{scroll-margin-top:1rem}
+.diagnostic{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center}
+.diagnostic>*{grid-column:1/-1}
+.diagnostic-title{grid-column:1}
+.diagnostic-title p{margin-top:.4rem;max-width:70ch}
+.diagnostic-actions{grid-row:1;grid-column:2;display:flex;flex-wrap:wrap;gap:.65rem;justify-content:flex-end}
+.diagnostic .plan-title{margin:0;padding-top:1.2rem;border-top:1px solid var(--line)}
+.week-drills{margin:0}
+.week-drills li:last-child{border:0}
+.guide-return{margin-bottom:.75rem}
+.guide-layout aside p{margin:.6rem 0}
+.guide-layout aside h3{margin-top:1.2rem}
+.guide-layout aside .actions{margin-bottom:.95rem}
+.guide-layout aside button{width:100%}
+.challenge-list .panel-title{color:var(--muted);padding-bottom:1.2rem;border-bottom:1px solid var(--line)}
+.challenge-list h2{color:var(--text)}
+.challenge-row{display:grid;grid-template-columns:42px 1fr auto;gap:1.12rem;align-items:center;padding:1.35rem 0;border-bottom:1px solid var(--line)}
+.challenge-row:last-child{border-bottom:0;padding-bottom:0}
+.challenge-mark{background:var(--soft);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;color:var(--blue)}
+.challenge-mark:has(.lucide-check){color:var(--success);background:var(--well)}
+.challenge-row small{display:block;margin-top:.24rem}
+.challenge-row button{min-width:10rem}
+@media(max-width:1140px) and (min-width:1041px){
+  .today-schedule .lesson-row{grid-template-columns:30px 1fr;gap:.65rem}
+  .today-schedule .lesson-row .text-button{grid-column:2;justify-self:start}
+}
+@media(max-width:1040px){
+  .curriculum-layout,.diagnostic{grid-template-columns:1fr;gap:0}
+  .diagnostic-actions{grid-area:auto;justify-content:flex-start;margin-top:.94rem}
+  .diagnostic .plan-title{margin-top:1rem}
+}
+@media(max-width:700px){
+  .today-schedule .lesson-row{grid-template-columns:28px 1fr;gap:.55rem;padding:1rem 0 .62rem}
+  .today-schedule .lesson-row .text-button{grid-column:2;justify-self:start}
+  .curriculum-layout .outlook,.stage-tip{padding:var(--pad)}
+  .challenge-row{grid-template-columns:34px 1fr;gap:.8rem}
+  .challenge-mark{width:34px;height:34px}
+  .challenge-row button{grid-column:2;justify-self:start}
+  .syllabus-map .tabs{display:grid;grid-template-columns:repeat(2,1fr);align-items:stretch}
+}

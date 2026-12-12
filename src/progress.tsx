@@ -21,14 +21,14 @@ function usePage<T>(endpoint:string,key:'kind'|'reason',filter:string,signedIn:b
     {page>0&&<button className="secondary" onClick={()=>setPage(page-1)}>Previous page</button>}
     {data?.more&&<button className="secondary" onClick={()=>setPage(page+1)}>Next page</button>}
   </div>;
-  return {data,loading:!data&&!error,controls,reload};
+  return {data,loading:!data&&!error,controls:page||data?.more||error?controls:null,reload,page};
 }
 export function SessionHistory({kind,signedIn,open}:{kind:'mock'|'completed'|'unfinished';signedIn:boolean;open:(id:string)=>void}) {
-  const {data,loading,controls}=usePage<History>('history','kind',kind,signedIn);
+  const {data,loading,controls,page}=usePage<History>('history','kind',kind,signedIn);
   const title={mock:'Mock history',completed:'Completed sessions',unfinished:'Unfinished sessions'}[kind];
   return <section className="card panel"><h2>{title}</h2>
     {loading&&<p role="status">Loading sessions…</p>}
-    {data?.rows.length===0&&<p>No sessions on this page.</p>}
+    {data?.rows.length===0&&<p>{page?'No more sessions.':kind==='mock'?'Your saved mocks and scores will appear here.':kind==='unfinished'?'All caught up. You have no sessions to resume.':'Submit a session to see it here.'}</p>}
     {data?.rows.map(s=><div key={s.id} className="source-row"><div><strong>{displayTitle(s.title)}</strong>
       <p>{fmtDate(s.finished??s.started)} · {s.result?s.result.score+' / '+s.result.total*3+' raw marks':'In progress'}</p></div>
       <button className="secondary" onClick={()=>open(s.id)}>{s.result?'Review answers':'Resume'}</button></div>)}
@@ -50,8 +50,9 @@ export function Diagnostic({data,start,practice,open}:{data:Dash;start:()=>Promi
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   const baseline=data.baseline,result=baseline?.result;
   const complete=data.daysPlan.filter(d=>d.answered===d.questions).length;
-  return <section className="card panel"><h2>Four-subject diagnostic</h2>
-    <p>Answer all 20 questions, five per subject, to set your baseline. Partial attempts keep your existing plan.</p>
+  return <section className="card panel diagnostic" id="baseline" tabIndex={-1}>
+    <div className="diagnostic-title"><h2>Four-subject diagnostic</h2>
+    <p>Answer all 20 questions, five per subject, to set your baseline. Partial attempts keep your current plan.</p></div>
     {result&&baseline&&<>
       <div className="panel-title plan-title"><div><h3>First-week plan</h3>
         <p>Baseline from {fmtDate(baseline.finished!)} · {result.score} / 60 raw marks</p></div>
@@ -69,11 +70,12 @@ export function Diagnostic({data,start,practice,open}:{data:Dash;start:()=>Promi
         </li>;
       })}</ol>
       {data.daysPlan.length<7&&<p>Some baseline topics have no published questions available.</p>}
-      <button className="secondary" onClick={()=>open(baseline.id)}>Review baseline</button>{' '}
-    </>}
+      </>}
+    <div className="diagnostic-actions">
+    {result&&baseline&&<button className="secondary" onClick={()=>open(baseline.id)}>Review baseline</button>}
     <button className="primary" disabled={busy} onClick={async()=>{
       setBusy(true);setError('');try{await start();}catch(err){setError((err as Error).message);}finally{setBusy(false);}
-    }}>{result?'Retake diagnostic':'Start diagnostic'}</button>
+    }}>{result?'Retake diagnostic':'Start diagnostic'}</button></div>
     {error&&<p role="alert" className="error">{error}</p>}</section>;
 }
 type ResultProps={data:Dash;session:Session;result:Result;practice:Drill;jump:(position:number)=>void};

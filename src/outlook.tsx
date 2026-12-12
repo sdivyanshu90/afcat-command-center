@@ -20,18 +20,20 @@ function StageTip({data:d}:{data:Dash}){
     case 'Weakness Elimination':
       return <p>Work through the weakest topic in your plan without a timer. Write down the first step you missed and check it on a fresh question. <a href="#analytics">See topic results</a></p>;
     case 'Syllabus Development':
-      return <p>Alternate the two study topics below. At the end of each block, explain the main idea from memory before checking the guide.</p>;
+      return <p>Alternate your two study topics. At the end of each block, explain the main idea from memory before checking the guide.</p>;
     default:
       return <p>Start with the core guide. Work through the example on paper, then answer the recall prompt before checking the solution.</p>;
   }
 }
 
 export function PreparationStages({data:d}:{data:Dash}){
-  return <section className="card panel">
-    <h2>Preparation stages</h2>
-    <div className="stages">{d.stages.map(s=><span key={s} aria-current={s===d.stage?'step':undefined}
-      className={'pill '+(s===d.stage?'':'neutral')}>{s}</span>)}</div>
+  return <section className="card panel stage-tip">
+    <h2>{d.stage}</h2>
     <StageTip data={d}/>
+    <details>
+      <summary>Preparation stages</summary>
+      <ol>{d.stages.map(s=><li key={s} aria-current={s===d.stage?'step':undefined}>{s}</li>)}</ol>
+    </details>
   </section>;
 }
 

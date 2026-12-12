@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, BookOpen, ChevronLeft, ExternalLink } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { guides, type Guide } from './guides/catalog';
 import { guidePath, ids, subjectShort, taskPractice, type Dash, type Practice, type Task } from './types';
 import { Section } from './ui';
@@ -21,7 +21,7 @@ function Walkthrough({guide:g}:{guide:Guide}) {
     <p>{g.prompt}</p>
     <details><summary>Check your answer</summary><p>{g.answer}</p></details>
     {g.url&&<a className="text-button" href={g.url} target="_blank" rel="noreferrer">
-      <ExternalLink size={15} aria-hidden/> Source · {new URL(g.url).hostname.replace(/^www\./,'')}
+      Source · {new URL(g.url).hostname.replace(/^www\./,'')}
     </a>}
   </div>;
 }
@@ -47,9 +47,9 @@ export function TopicGuide({data:d,path,practice,task}:{data:Dash;path:string;pr
   const count=drill?.questions||Math.min(10,available);
   const stats=d.topics.find(r=>r.subject===subject&&r.topic===name);
   return <>
-    <a className="text-button" href={'#curriculum/'+subject}><ChevronLeft size={16} aria-hidden/> My Curriculum</a>
+    <a className="text-button guide-return" href={'#curriculum/'+subject}><BookOpen size={16} aria-hidden/> View syllabus</a>
     <Section title={name} desc={subjectShort[subject]+' · '+(priority==='supporting'?'Supporting topic':priority==='high'?'High study priority':'Medium study priority')}/>
-    <div className="player-grid">
+    <div className="player-grid guide-layout">
       <article className="card panel">
         <Walkthrough guide={guides[subject][name]}/>
       </article>
@@ -63,7 +63,7 @@ export function TopicGuide({data:d,path,practice,task}:{data:Dash;path:string;pr
         <p>{available} practice questions available. {count>0&&<>Try {count} at {drill?.difficulty||'mixed levels'} and review your mistakes.</>}</p>
         <div className="actions">
           {count>0&&<button className="primary" onClick={()=>practice(drill?taskPractice(drill):{subject,topic:name,count})}>
-            Practise {name}<ArrowRight size={16} aria-hidden/></button>}
+            Practise {name}</button>}
           {drill&&<button className="secondary" disabled={busy} aria-pressed={drill.done} onClick={async()=>{
             setBusy(true);setError('');
             try{await task(drill,!drill.done);}catch(e){setError((e as Error).message);}finally{setBusy(false);}

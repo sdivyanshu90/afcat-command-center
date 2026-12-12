@@ -31,7 +31,6 @@ export const reviewLabel:Record<ReviewKind,string>={incorrect:'Missed',blank:'Sk
 export type Practice = {mode:string;mockMix?:'broad'|'varied';review?:{id:string;kind:ReviewKind};subject:string;topic:string;subtopic:string;difficulty:string;filter:string;count:number;challenge?:string;family?:string;reason?:string;paper?:Omit<Historical,'count'>};
 export const ids:Subject[] = ['ga','en','num','rea'];
 export const subjectShort:Record<Subject,string> = {ga:'General Awareness',en:'English',num:'Numerical Ability',rea:'Reasoning & Aptitude'};
-export const subjectDetails:Record<Subject,string> = {ga:'Polity, defence, science and current affairs',en:'Vocabulary, grammar and comprehension',num:'Arithmetic, mensuration and data',rea:'Verbal, logical and non-verbal reasoning'};
 export const displayTitle=(text:string)=>text.startsWith('challenge:')?text.split(':')[1]:text;
 export const fmtDate=(date:string|number)=>new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}).format(typeof date==='number'?date:new Date(date+'T00:00:00+05:30'));
 export const safeUrl=(url:string|undefined)=>url&&/^https?:\/\//i.test(url)?url:undefined;
