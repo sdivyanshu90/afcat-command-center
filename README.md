@@ -25,7 +25,7 @@ Copy `.env.example` to `.env` to change settings. When `AFCAT_ADMIN_PASSWORD` is
 - Select the initial in the top bar to open **Profile**. The sun and moon controls switch themes. See the [artwork inventory and prompts](artwork/print-design.md) for the day and night illustrations.
 - **Search** with Ctrl+K or Command+K outside a question session. Find a page, topic or subtopic. The up and down keys select a result, Enter opens it and Escape closes search.
 - **My Curriculum** shows the daily schedule and the week ahead. **Browse syllabus** jumps to the subject list. A lesson’s **View syllabus** link returns to its subject.
-- **Practice MCQs** shows the entire available bank by subject. **2027 Exam-Style** excludes supporting and drill-only items. The session count reflects all current filters. Select a quick size or enter any whole number from 1 to 100.
+- **Practice MCQs** shows the available bank by subject. Choose **Mixed subjects** to practise across the bank. Quick picks come from unfinished study tasks and weak topics. On a phone, **Edit** in the bottom bar jumps to the session settings. **2027 Exam-Style** excludes supporting and drill-only items. The session count reflects all current filters. Select a quick size or enter any whole number from 1 to 100.
 - **Question sessions** accept 1–4 for options and left and right arrow keys to navigate. On a phone, use **Show navigator** below the question. The timer continues after closing a timed attempt. The final confirmation shows how many questions are unattempted.
 - **Previous-Year Papers** opens on the filterable source archive. Switch to **Paper analysis** for the official model-paper sample and the separate third-party evidence.
 
