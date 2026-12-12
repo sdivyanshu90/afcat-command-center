@@ -7,6 +7,12 @@ export function repository(database) {
   let staged=null;
   const get=async(sql,...args)=>(await prepare(sql,...args).first())??undefined;
   const all=async(sql,...args)=>(await prepare(sql,...args).all()).results;
+  async function readMany(queries) {
+    // One consistent D1 snapshot and one round trip for the dashboard.
+    const entries=Object.entries(queries);
+    const rows=await db.batch(entries.map(([,query])=>prepare(...query)));
+    return Object.fromEntries(entries.map(([key],i)=>[key,rows[i].results]));
+  }
   function run(sql,...args) {
     if(!staged) throw Error('Expected a batched mutation');
     staged.push(prepare(sql,...args));
@@ -43,5 +49,5 @@ export function repository(database) {
     }
     throw Object.assign(Error('The session changed in another request. Please retry.'),{status:409});
   }
-  return {get,all,run,tx:work=>commit(null,work),learnerTx:commit};
+  return {get,all,run,readMany,tx:work=>commit(null,work),learnerTx:commit};
 }

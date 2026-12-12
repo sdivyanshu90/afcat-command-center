@@ -1,7 +1,7 @@
 import { Diagnostic, SessionHistory } from './progress';
 import { useEffect, useState } from 'react';
 import { CalendarDays, Clock3, Sparkles } from 'lucide-react';
-import { api, ids, fmtDate, subjectShort, subjectDetails, safeUrl, displayTitle, type Dash, type Practice, type Subject, type Session, type Profile } from './types';
+import { api, ids, fmtDate, subjectShort, subjectDetails, safeUrl, displayTitle, type Dash, type Practice, type Subject, type Session, type Profile, taskPractice, type Task } from './types';
 import { Empty, Section, subjectIcons } from './ui';
 export const defaultPractice:Practice={mode:'learn',subject:'',topic:'',subtopic:'',difficulty:'',filter:'all',count:10};
 export function PracticePage({data,initial,start,back,kind='practice'}:{data:Dash;initial:Partial<Practice>;start:(options:Practice)=>Promise<void>;back:()=>void;kind?:string}) {
@@ -48,12 +48,22 @@ function RecallCards({data}:{data:Dash}) {
   const card=cards[index];
   return <div className="card panel narrow-panel"><h2>Quick recall cards</h2><p>{card.prompt}</p>{revealed&&<div className="explanation"><p>{card.answer}</p><a href={card.url}>Reference</a></div>}<div className="actions"><button className="secondary" onClick={()=>setRevealed(!revealed)}>{revealed?'Hide answer':'Reveal answer'}</button><button className="text-button" onClick={()=>{setIndex((index+1)%cards.length);setRevealed(false);}}>Next card</button></div></div>;
 }
-export function Curriculum({data:d,practice,go,task,diagnostic,open}:{diagnostic:()=>Promise<void>;open:(id:string)=>void;data:Dash;practice:(s:Partial<Practice>)=>void;go:(p:string)=>void;task:(id:string,done:boolean)=>Promise<void>}) {
-  const [subject,setSubject]=useState<Subject>(d.profile.priority), [error,setError]=useState('');
+export function Curriculum({data:d,practice,go,task,diagnostic,open}:{diagnostic:()=>Promise<void>;open:(id:string)=>void;data:Dash;practice:(s:Partial<Practice>)=>void;go:(p:string)=>void;task:(task:Task,done:boolean)=>Promise<void>}) {
+  const [subject,setSubject]=useState<Subject>(d.profile.priority), [error,setError]=useState(''),[saving,setSaving]=useState('');
   return <><Section title="My Curriculum" desc={d.profile.level+' pathway · '+d.stage}><div className="actions"><button className="secondary" onClick={()=>go('profile')}>Edit study profile</button></div></Section>
     <Diagnostic data={d} start={diagnostic} practice={practice} open={open}/><div className="card panel"><h2>Preparation stages</h2><div className="stages">{d.stages.map(s=><span key={s} className={'pill '+(s===d.stage?'':'neutral')}>{s}</span>)}</div></div>
     <div className="card panel"><h2>Today’s schedule</h2><p>{d.profile.minutes} minutes · {d.profile.scope==='all'?'All subjects':subjectShort[d.profile.priority]+' only'}</p>{error&&<p className="error" role="alert">{error}</p>}
-      <div className="lesson-list">{d.tasks.map(t=><div className="lesson-row" key={t.id}><label className="check"><input type="checkbox" checked={t.done} onChange={async e=>{try{setError('');await task(t.id,e.target.checked);}catch(err){setError((err as Error).message);}}}/><span className="sr-only">Complete {t.title}</span></label><div><strong>{t.title}</strong><p>{t.objective||'Recall key facts, then check them against your source or explanation.'}</p><small>{t.minutes} min{t.questions?' · '+t.questions+' questions':''}</small></div><button className="secondary" onClick={()=>t.route==='practice'?practice({subject:t.subject,topic:t.topic,count:t.questions||5,difficulty:''}):go(t.route)}>{t.route==='practice'?'Practise':'Open'}</button></div>)}</div></div>
+      <p className="notice">{d.reason}</p>
+      <div className="lesson-list">{d.tasks.map(t=><div className="lesson-row" key={t.key}>
+        <label className="check"><input type="checkbox" checked={t.done} disabled={!!saving} onChange={async e=>{
+          setSaving(t.id);setError('');
+          try{await task(t,e.target.checked);}catch(err){setError((err as Error).message);}finally{setSaving('');}
+        }}/><span className="sr-only">Complete {t.title}</span></label>
+        <div><strong>{t.title}</strong><p>{t.objective}</p><small>{t.minutes} min{t.questions?' · '+t.questions+' questions · '+(t.difficulty||'Mixed levels'):''}{saving===t.id?' · Saving…':t.done?' · Completed':''}</small></div>
+        <button className="secondary" onClick={()=>t.route==='practice'?practice(taskPractice(t)):go(t.route)}>{t.route==='practice'?'Practise':'Open'}</button>
+      </div>)}</div>
+      {d.earlier.length>0&&<p className="notice">Completed earlier today · {[...new Set(d.earlier.map(item=>item.topic))].join(', ')}</p>}
+    </div>
     <div className="card panel"><div className="panel-title"><div><h2>Syllabus map</h2><p>Priorities reflect syllabus relevance and prerequisite value.</p></div><a href={d.research.notification}>IAF notification</a></div><div className="tabs">{ids.map(id=><button key={id} className={subject===id?'active':''} onClick={()=>setSubject(id)}>{subjectShort[id]}</button>)}</div>
       {d.taxonomy[subject].map(([name,objective,sub,priority],i)=>{
         const available=d.inventory.filter(row=>row.subject===subject&&row.topic===name).reduce((n,row)=>n+row.count,0);

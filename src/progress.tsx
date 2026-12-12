@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, displayTitle, fmtDate, ids, subjectShort, type Dash, type History, type Practice, type Result, type Subject } from './types';
+import { api, displayTitle, fmtDate, subjectShort, type Dash, type History, type Practice, type Result, type Subject } from './types';
 import { Empty } from './ui';
 
 type Page<T>={rows:T[];more:boolean};
@@ -49,20 +49,28 @@ function rankedTopics(result:Result) {
 export function Diagnostic({data,start,practice,open}:{data:Dash;start:()=>Promise<void>;practice:Drill;open:(id:string)=>void}) {
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   const baseline=data.baseline,result=baseline?.result;
-  const ranked=result?rankedTopics(result):[];
-  const subjects=result?[...ids].sort((a,b)=>result.groups.subject[a].score-result.groups.subject[b].score):[];
-  // Visit all four subjects, then revisit the three with the lowest baseline scores.
-  const week=[...subjects,...subjects.slice(0,3)];
+  const complete=data.daysPlan.filter(d=>d.answered===d.questions).length;
   return <section className="card panel"><h2>Four-subject diagnostic</h2>
-    <p>Answer five questions per subject. Your results set the topic drills for a seven-day study plan.</p>
-    {result&&baseline&&<><h3>First-week plan</h3><p>Baseline from {fmtDate(baseline.finished!)} · {result.correct+result.incorrect} of 20 answered.</p>
-      <ol>{week.map((subject,i)=>{
-        const topics=ranked.filter(t=>t.subject===subject);
-        const choice=topics[i>=4&&topics.length>1?1:0];
-        const stats=result.groups.subject[subject];
-        return <li key={i}><strong>Day {i+1} · {subjectShort[subject]}</strong> · {stats.correct} correct from {stats.correct+stats.incorrect} answered
-          <div className="actions">{choice&&drillTopic(subject,choice.topic,data,practice)}</div></li>;
-      })}</ol><button className="secondary" onClick={()=>open(baseline.id)}>Review baseline</button></>}
+    <p>Answer all 20 questions, five per subject, to set your baseline. Partial attempts keep your existing plan.</p>
+    {result&&baseline&&<>
+      <div className="panel-title plan-title"><div><h3>First-week plan</h3>
+        <p>Baseline from {fmtDate(baseline.finished!)} · {result.score} / 60 raw marks</p></div>
+        <span className="pill">{complete} of {data.daysPlan.length} drills complete</span></div>
+      <p>Start with your lowest-scoring subject. Revisit three subjects after the first round. Completed topic practice since the diagnostic counts toward each target.</p>
+      <ol className="week-drills">{data.daysPlan.map((day,i)=>{
+        const done=day.answered>=day.questions;
+        return <li key={i} className={done?'drill-complete':''}>
+          <div><strong>Day {i+1} · {subjectShort[day.subject]}</strong>
+            <p>{day.topic} · {day.incorrect} missed of {day.total} in the diagnostic</p>
+            <small>{day.answered} of {day.questions} practised · {day.difficulty||'Mixed levels'}</small>
+          </div>
+          <button className="secondary" onClick={()=>practice({subject:day.subject,topic:day.topic,
+            count:done?day.questions:day.questions-day.answered,difficulty:day.difficulty})}>{done?'Practise again':'Start drill'}</button>
+        </li>;
+      })}</ol>
+      {data.daysPlan.length<7&&<p>Some baseline topics have no published questions available.</p>}
+      <button className="secondary" onClick={()=>open(baseline.id)}>Review baseline</button>{' '}
+    </>}
     <button className="primary" disabled={busy} onClick={async()=>{
       setBusy(true);setError('');try{await start();}catch(err){setError((err as Error).message);}finally{setBusy(false);}
     }}>{result?'Retake diagnostic':'Start diagnostic'}</button>

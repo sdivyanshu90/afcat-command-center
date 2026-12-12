@@ -18,7 +18,7 @@ export async function checkStudyWorkflows({call,editor,advance}) {
   advance(2*3600000); // An unclean disconnect can only add the idle allowance.
   const result=await submit('submit');
   assert.equal(result.result.seconds,72);
-  assert.equal((await call('dashboard')).baseline.id,begun.id);
+  assert.equal((await call('dashboard')).baseline,null);
   const entry=(await call('notebook',{})).rows.find(r=>r.id===first.id);
   assert.equal(entry.selected,first.options[wrong]);
   assert.equal(entry.correct,record.options[record.answer]);
@@ -115,4 +115,65 @@ export async function checkTimeAndOrder({call,advance}) {
   assert.equal(last.result.activeSeconds,3);
   assert.equal((await call('dashboard')).latest.id,older.id);
   assert.equal((await call('history',{kind:'mock'})).rows[0].id,older.id);
+}
+
+export async function checkPlanning({call,advance,lookup}) {
+  async function finish(settings,count,wrong=0){
+    const session=await call('start',settings);
+    advance(1000);
+    for(let index=0;index<count;index++) {
+      const item=session.questions[index];
+      const answer=await lookup(item);
+      const right=item.options.indexOf(answer);
+      assert.notEqual(right,-1);
+      await call('answer',{id:session.id,index,kind:'select',value:(right+Number(index<wrong))%4,compact:true});
+    }
+    return call('answer',{id:session.id,kind:'submit'});
+  }
+  const initial=await call('dashboard');
+  const core=initial.tasks[0];
+  assert.equal(core.topic,'Indian Polity');
+  assert.equal(initial.syllabusTotal,56);
+  assert.equal(initial.coverage,0);
+  await call('task',{id:core.id,key:core.key,done:true});
+  assert.ok((await call('dashboard')).tasks[0].done);
+  await finish({subject:'ga',topic:core.topic,count:10},10,1);
+  const plan=await call('dashboard');
+  assert.equal(plan.coverage,1);
+  assert.equal(plan.tasks[0].topic,'History');
+  assert.equal(plan.tasks[0].done,false);
+  assert.equal(plan.earlier[0].topic,core.topic);
+  assert.equal(plan.weakest.length,0);
+  assert.equal(plan.week.at(-1).correct,9);
+  assert.equal(plan.week.at(-1).incorrect,1);
+  assert.equal(plan.recalls[0].scheduled,1);
+  await assert.rejects(async()=>call('task',{id:core.id,key:core.key,done:true}),/study plan has changed/);
+  for(let i=0;i<3;i++)await finish({subject:'num',topic:'Clocks',count:1},1);
+  assert.equal((await call('dashboard')).coverage,1);
+  await call('profile',{...initial.profile,priority:'en',minutes:75});
+  const prefs=await call('dashboard');
+  assert.equal(prefs.tasks[0].subject,'en');
+  assert.ok(!prefs.tasks.some(t=>t.done));
+  assert.equal(prefs.tasks.reduce((n,t)=>n+t.minutes,0),75);
+  await call('task',{...prefs.tasks[0],done:true});
+  advance(86400000);
+  const next=await call('dashboard');
+  assert.equal(next.tasks[0].done,false);
+  assert.equal(next.streak,1);
+  assert.equal(next.due,1);
+  assert.equal(next.earlier.length,0);
+  const baseline=await finish({mode:'diagnostic'},20,6);
+  const after=await call('dashboard');
+  assert.equal(after.baseline.id,baseline.id);
+  assert.equal(after.daysPlan.length,7);
+  assert.ok(after.daysPlan.every(t=>t.answered===0));
+  assert.equal(new Set(after.daysPlan.slice(0,4).map(t=>t.subject)).size,4);
+  const drill=after.daysPlan[0];
+  await finish({subject:drill.subject,topic:drill.topic,count:drill.questions,difficulty:drill.difficulty},drill.questions);
+  await finish({mode:'diagnostic'},1);
+  const partial=await call('dashboard');
+  assert.equal(partial.baseline.id,baseline.id);
+  assert.equal(partial.daysPlan[0].answered,drill.questions);
+  assert.equal(partial.daysPlan.reduce((n,t)=>n+t.answered,0),drill.questions);
+  assert.ok(partial.history.every(s=>!s.result?.groups));
 }

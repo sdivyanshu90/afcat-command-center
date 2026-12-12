@@ -1,3 +1,5 @@
+import { dashboardQueries, dashboardView, dateKey } from '../shared/dashboard.mjs';
+import { taskMutation } from '../shared/planner.mjs';
 import { closeVisit, finishAttempt, scoringItemsSql } from '../shared/scoring.mjs';
 import { activitySchema, activitySql, annotation, historyQuery, historyRow, notebookQuery, pageResult, reasonFilter, retainedPromptsSql } from '../shared/study.mjs';
 import { z } from 'zod';
@@ -32,9 +34,7 @@ const question = z.object({
 const profileSchema = z.object({name:z.string().trim().min(1).max(60),level:z.enum(['Beginner','Intermediate','Advanced']),minutes:z.number().int().min(15).max(480),priority:z.enum(['ga','en','num','rea']),scope:z.enum(['priority','all']),target:z.number().int().min(0).max(300).nullable(),confidence:z.partialRecord(z.enum(['ga','en','num','rea']),z.number().int().min(1).max(5)).default({})});
 const defaults = {name:'Cadet',level:'Beginner',minutes:180,priority:'ga',scope:'priority',target:null,confidence:{}};
 const initial = {label:'AFCAT 01/2027',date:'2027-01-31',duration:120,count:100,correct:3,wrong:-1,blank:0,split:{ga:30,en:25,num:20,rea:25}};
-const stages = ['Foundation','Syllabus Development','Examination Application','Weakness Elimination','Mock Examination Training','Final Revision'];
 const day = 86_400_000;
-const dateKey = time => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kolkata'}).format(time);
 function normalize(value) { return value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim(); }
 const bytes=new TextEncoder();
 const hex=value=>Array.from(new Uint8Array(value),n=>n.toString(16).padStart(2,'0')).join('');
@@ -63,7 +63,7 @@ async function samePassword(password,hash) {
   return difference===0;
 }
 export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,aiModel='gpt-4.1-mini'}={}) {
-  const {get,all,run,tx,learnerTx}=repository(database);
+  const {get,all,run,tx,learnerTx,readMany}=repository(database);
   function audit(actor,entity,action,notes='') { run('INSERT INTO editorial_log(actor,entity,action,notes,created) VALUES(?,?,?,?,?)',actor,entity,action,notes,clock()); }
   async function saveQuestion(raw, {id=randomUUID(),version=1,state='draft',actor='seed'}={}) {
     const q=question.parse(raw);
@@ -260,74 +260,10 @@ export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,a
     }
     return id;
   }
-  async function dashboard(user) {
-    const profile=user?decode(user.profile):defaults;
-    const sessions=user?(await all('SELECT *,CASE WHEN finished IS NOT NULL AND json_extract(result,\'$.activeSeconds\') IS NULL THEN (SELECT SUM(seconds) FROM session_items i WHERE i.session_id=sessions.id) END AS legacy_seconds FROM sessions WHERE user_id=? ORDER BY started DESC,rowid DESC',user.id)):[];
-    const completed=sessions.filter(s=>s.finished!==null);
-    const totals={correct:0,incorrect:0,seconds:0};
-    const mastery={}, patternMastery={};
-    for(const session of completed){
-      const result=decode(session.result);
-      totals.correct+=result.correct;totals.incorrect+=result.incorrect;
-      totals.seconds+=result.activeSeconds??session.legacy_seconds??result.seconds;
-      for(const [topic,stats] of Object.entries(result.groups.topic)) {
-        const aggregate=mastery[topic]??={correct:0,incorrect:0,seconds:0};
-        for(const key of Object.keys(aggregate)) aggregate[key]+=stats[key];
-      }
-      for(const [key,stats] of Object.entries(result.groups.pattern??{})) {
-        const aggregate=patternMastery[key]??={correct:0,incorrect:0};
-        aggregate.correct+=stats.correct;
-        aggregate.incorrect+=stats.incorrect;
-      }
-    }
-    const topics=Object.entries(mastery).map(([key,value])=>{
-      const [subject,topic]=key.split('|'),attempts=value.correct+value.incorrect;
-      return {...value,subject,topic,attempts,accuracy:attempts?Math.round(value.correct/attempts*100):null};
-    }).filter(x=>x.attempts);
-    const weakPatterns=Object.entries(patternMastery).filter(([,stats])=>stats.incorrect>0).map(([key,stats])=>{
-      const [subject,topic,family]=decode(key);
-      const attempts=stats.correct+stats.incorrect;
-      return {subject,topic,family,attempts,accuracy:Math.round(stats.correct/attempts*100),incorrect:stats.incorrect};
-    }).sort((a,b)=>b.incorrect-a.incorrect || a.accuracy-b.accuracy || b.attempts-a.attempts).slice(0,8);
-    const weakest=topics.filter(t=>t.incorrect).sort((a,b)=>a.accuracy-b.accuracy || b.incorrect-a.incorrect);
-    const studied=new Set(completed.filter(s=>{const r=decode(s.result);return r.correct+r.incorrect>0;}).map(s=>dateKey(s.finished)));
-    let streak=0,when=clock()-(studied.has(dateKey(clock()))?0:day);
-    while(studied.has(dateKey(when))){streak++;when-=day;}
-    const inventory=(await all("SELECT subject,topic,subtopic,difficulty,COUNT(*) AS count FROM published_questions WHERE state='published' AND (json_extract(body,'$.reviewBy') IS NULL OR json_extract(body,'$.reviewBy')>=?) GROUP BY subject,topic,subtopic,difficulty",dateKey(clock())));
-    const count=inventory.reduce((sum,q)=>sum+q.count,0);
-    const due=user?(await get("SELECT COUNT(*) AS count FROM revision r JOIN published_questions q ON q.id=r.question_id WHERE r.user_id=? AND r.due<=? AND q.state='published' AND (json_extract(q.body,'$.reviewBy') IS NULL OR json_extract(q.body,'$.reviewBy')>=?)",user.id,clock(),dateKey(clock()))).count:0;
-    const b=(await blueprint()), days=Math.max(0,Math.ceil((Date.parse(b.date+'T00:00:00+05:30')-clock())/day));
-    const stageIndex=days<=7?5:days<=20?4:weakest.some(t=>t.attempts>=3&&t.accuracy<60)?3:profile.level==='Advanced'?2:profile.level==='Intermediate'||topics.length>=5?1:0;
-    const syllabus=taxonomy[profile.priority];
-    const secondSubject=profile.scope==='all'?Object.keys(subjects).filter(id=>id!==profile.priority).sort((a,b)=>(profile.confidence[a]??3)-(profile.confidence[b]??3))[0]:profile.priority;
-    const known=topics.filter(x=>x.accuracy>=75&&x.attempts>=3);
-    const first=weakest.find(t=>t.subject===profile.priority&&t.attempts>=2)?.topic ?? syllabus.find(([topic])=>!known.some(t=>t.subject===profile.priority&&t.topic===topic))?.[0] ?? syllabus[0][0];
-    const secondary=profile.priority==='ga'&&secondSubject==='ga'&&first!=='Defence'?'Defence':taxonomy[secondSubject].find(([topic])=>topic!==first&&!known.some(t=>t.subject===secondSubject&&t.topic===topic))?.[0]??taxonomy[secondSubject][0][0];
-    const completedTasks=new Set(user?(await all('SELECT task FROM daily WHERE user_id=? AND day=?',user.id,dateKey(clock()))).map(x=>x.task):[]);
-    const budget=profile.minutes, mins=[60,45,30,30].map(n=>Math.floor(n*budget/180));
-    const studyTarget=stageIndex>=2?14:10;
-    const tasks=[
-      ['core',first,profile.priority,mins[0],'practice'],['secondary',secondary,secondSubject,mins[1],'practice'],
-      ['current',profile.priority==='ga'||profile.scope==='all'?'Current Affairs':'Guided concept review',profile.priority,mins[2],profile.priority==='ga'||profile.scope==='all'?'affairs':'curriculum'],
-      ['practice','MCQ practice and answer review',profile.priority,mins[3],'practice'],
-      ['revision','Spaced revision',profile.priority,budget-mins.reduce((a,b)=>a+b,0),'revision']
-    ].map(([id,title,subject,minutes,route])=>{
-      const topic=id==='core'||id==='secondary'?title:id==='practice'?first:'';
-      const available=topic?inventory.filter(i=>i.topic===topic&&i.subject===subject).reduce((sum,i)=>sum+i.count,0):0;
-      const objective=topic?taxonomy[subject].find(([name])=>name===topic)?.[1]:'';
-      return {id,title,subject,topic,minutes,route,objective,questions:Math.min(available,Math.floor(minutes/2),studyTarget),done:completedTasks.has(id)};
-    });
-    const baseline=completed.filter(s=>s.mode==='diagnostic' && decode(s.result).blank<decode(s.result).total).sort((a,b)=>b.finished-a.finished)[0];
-    const unfinished=sessions.find(s=>s.finished===null);
-    const latest=completed.filter(s=>s.mode==='mock').sort((a,b)=>b.finished-a.finished)[0];
-    return {profile,account:user?{guest:user.email.endsWith('@guest.invalid'),role:user.role,email:user.email.endsWith('@guest.invalid')?'':user.email}:null,subjects,taxonomy,blueprint:b,days,count,inventory,due,streak,totals,topics,weakPatterns,weakest:weakest.slice(0,6),coverage:known.length,tasks,stages,stage:stages[stageIndex],latest:latest?{id:latest.id,score:decode(latest.result).score}:null,
-      resume:unfinished?unfinished.id:null,baseline:baseline?historyRow(baseline):null,
-      recentCompleted:completed.slice().sort((a,b)=>b.finished-a.finished).slice(0,10).map(historyRow),
-      history:sessions.slice(0,50).map(historyRow),
-      historical:(await all(`SELECT json_extract(body,'$.source') AS source, json_extract(body,'$.year') AS year, json_extract(body,'$.cycle') AS cycle, classification, COUNT(*) AS count
-        FROM published_questions WHERE state='published' AND classification IN ('OFFICIAL_PREVIOUS_YEAR','LICENSED_PREVIOUS_YEAR','MEMORY_BASED_RECONSTRUCTION')
-        AND (json_extract(body,'$.reviewBy') IS NULL OR json_extract(body,'$.reviewBy')>=?) GROUP BY source,year,cycle,classification ORDER BY year DESC,cycle DESC`,dateKey(clock()))),
-      research:{...research,affairs:(await all('SELECT body FROM affairs')).map(row=>decode(row.body))}};
+  async function dashboard(user,now=clock()) {
+    const queries=dashboardQueries(user?.id,now);
+    const rows=await readMany(queries);
+    return dashboardView(rows,{user,now,defaults,taxonomy,subjects,research});
   }
   const transitions={draft:['validated','rejected'],validated:['review','rejected'],review:['verified','rejected'],verified:['published','rejected'],published:['unpublished'],unpublished:['review'],rejected:['draft']};
   async function adminInventory(input) {
@@ -482,11 +418,13 @@ export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,a
       await learnerTx(user.id,async ()=>run('UPDATE users SET profile=? WHERE id=?',encode(profile),user.id));
       return {ok:true};
     }
-    if(action==='task') {
-      const {id,done}=z.object({id:z.enum(['core','secondary','current','practice','revision']),done:z.boolean()}).parse(input);
-      const sql=done?'INSERT OR IGNORE INTO daily VALUES(?,?,?)':'DELETE FROM daily WHERE user_id=? AND day=? AND task=?';
-      await learnerTx(user.id,async ()=>run(sql,user.id,dateKey(clock()),id));return {ok:true};
-    }
+    if(action==='task')return learnerTx(user.id,async ()=>{
+      const now=clock(), current=await userFor(token);
+      if(!current)fail(401,'Sign in to save your plan.');
+      const {tasks}=await dashboard(current,now);
+      run(...taskMutation(input,user.id,dateKey(now),tasks));
+      return {ok:true};
+    });
     if(action==='start') return load(user,await learnerTx(user.id,async ()=>start(user,input)));
     if(action==='session') return learnerTx(user.id,async ()=>{
       const row=(await sessionRow(user,short.parse(input.id)));

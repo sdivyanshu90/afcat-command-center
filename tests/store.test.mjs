@@ -287,3 +287,13 @@ test('include skipped time in study duration and rank mocks by completion',async
   assert.equal(db.prepare("SELECT COUNT(*) n FROM sessions WHERE json_extract(result,'$.activeSeconds') IS NOT NULL").get().n,0);
   db.close();
 });
+
+test('daily identities, mastery, diagnostic coverage and drill credit',async t=>{
+  const {use,advance,editor}=fixture(t);
+  const admin=editor();
+  const {checkPlanning}=await import('./study-workflows.mjs');
+  await checkPlanning({call:use,advance,lookup:item=>{
+    const record=admin('inventory',{query:item.id}).records.find(q=>q.id===item.id);
+    return record.options[record.answer];
+  }});
+});

@@ -16,3 +16,9 @@
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 dialog.modal::backdrop{background:#0914289c}
 .save-status{font-size:.875rem;color:var(--muted);font-weight:600}
+
+.plan-title{margin-top:1.5rem}.plan-title h3{margin:0}.week-drills{padding:0;list-style:none}
+.week-drills li{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.875rem .25rem;border-bottom:1px solid var(--line)}
+.week-drills p{font-size:.925rem;margin:.25rem 0}.week-drills button{flex:none}
+.drill-complete strong{color:var(--success)}.week-drills small,.lesson-row small{font-size:.875rem}
+@media(max-width:620px){.week-drills li,.plan-title{align-items:flex-start;flex-direction:column;gap:.5rem}}

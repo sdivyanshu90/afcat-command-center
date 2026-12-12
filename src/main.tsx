@@ -66,7 +66,10 @@ function App() {
       if(s.finished!==null)void refresh().catch(e=>setError(e.message));
     }} exit={()=>{go('dashboard');void refresh().catch(e=>setError(e.message));}} onMentor={(id,index)=>{setMentor({id,index});go('mentor');}}/>:<p role="status">Restoring your session…</p>;
     switch(path){
-      case 'curriculum':return <Curriculum diagnostic={()=>start({...defaultPractice,mode:'diagnostic'})} open={open} data={data} practice={practice} go={go} task={async(id,done)=>{if(!data.account)await api('guest');await api('task',{id,done});await refresh();}}/>;
+      case 'curriculum':return <Curriculum diagnostic={()=>start({...defaultPractice,mode:'diagnostic'})} open={open} data={data} practice={practice} go={go} task={async({id,key},done)=>{
+        if(!data.account)await api('guest');
+        try{await api('task',{id,key,done});}finally{await refresh();}
+      }}/>;
       case 'practice':return <PracticePage key={'practice'+variant} data={data} initial={selection} start={start} back={()=>go('mistakes')}/>;
       case 'examstyle':return <PracticePage key={path} kind={path} data={data} initial={{mode:'examstyle'}} start={start} back={()=>go('mistakes')}/>;
       case 'defence':return <PracticePage key={path} kind={path} data={data} initial={{subject:'ga',topic:'Defence',count:5}} start={start} back={()=>go('mistakes')}/>;

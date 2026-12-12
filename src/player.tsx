@@ -105,7 +105,7 @@ export function Player({data,session,onSession,exit,onMentor,practice}:{data:Das
       </div>
     </Section>
     {session.mode==='mock'&&session.result&&<MockDebrief data={data} result={session.result} practice={practice}/>}
-    {session.mode==='diagnostic'&&session.result&&<div className="card panel">{session.result.blank===session.result.total?<p>Answer at least one diagnostic question to create a baseline. <a href="#curriculum">Return to My Curriculum</a></p>:<a href="#curriculum">Open your first-week plan</a>}</div>}
+    {session.mode==='diagnostic'&&session.result&&<div className="card panel">{session.result.blank>0?<p>You answered {answered} of 20. This partial attempt is saved. Complete all 20 in a diagnostic to set a new baseline. <a href="#curriculum">Return to My Curriculum</a></p>:<a href="#curriculum">Open your first-week plan</a>}</div>}
     {session.result&&<><Stats stats={session.result}/><div className="card panel result-breakdown"><details open><summary>Subject breakdown</summary><Breakdown groups={session.result.groups.subject}/></details><details><summary>Topic breakdown</summary><Breakdown groups={session.result.groups.topic}/></details><details><summary>Difficulty breakdown</summary><Breakdown groups={session.result.groups.difficulty}/></details></div></>}
     {error&&<div role="alert" className="error">{error} {retry&&<button className="secondary" disabled={busy} onClick={()=>act(retry.kind,retry.value,retry.index)}>{retry.kind==='submit'?'Retry submission':'Retry save'}</button>}</div>}
     {remaining!==null&&!done&&<div className={'timer '+(remaining<=60?'urgent':'')}><Clock3 size={18}/><strong>{Math.floor(remaining/60)}:{String(remaining%60).padStart(2,'0')}</strong><span>remaining</span></div>}
@@ -135,6 +135,8 @@ export function Player({data,session,onSession,exit,onMentor,practice}:{data:Das
       })}</div><div className="legend">{(done?['Correct','Incorrect','Unattempted']:['Answered','Unanswered','Unvisited','Marked']).map(label=><span key={label}><i className={label.toLowerCase()}/>{label}</span>)}</div>
       {!done&&<button className="primary wide" disabled={busy} onClick={()=>setConfirm(true)}>Submit session</button>}<p className="keyboard">Keyboard: 1–4 to answer, arrow keys to navigate.</p></aside>
     </div>
-    {confirm&&<dialog ref={dialog} className="card modal" aria-labelledby="submit-title" onCancel={()=>setConfirm(false)}><h2 id="submit-title">Submit session?</h2><p>{answered} answered · {session.questions.length-answered} unattempted</p><div className="actions"><button autoFocus className="secondary" onClick={()=>setConfirm(false)}>Keep working</button><button disabled={busy} className="primary" onClick={()=>act('submit')}>Confirm submission</button></div></dialog>}
+    {confirm&&<dialog ref={dialog} className="card modal" aria-labelledby="submit-title" onCancel={()=>setConfirm(false)}><h2 id="submit-title">Submit session?</h2><p>{answered} answered · {session.questions.length-answered} unattempted</p>
+      {session.mode==='diagnostic' && answered<session.questions.length&&<p className="notice">A partial diagnostic will be scored but cannot set a baseline. Choose Keep working, then Save and exit to finish later.</p>}
+      <div className="actions"><button autoFocus className="secondary" onClick={()=>setConfirm(false)}>Keep working</button><button disabled={busy} className="primary" onClick={()=>act('submit')}>Confirm submission</button></div></dialog>}
   </>;
 }

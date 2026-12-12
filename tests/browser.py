@@ -110,7 +110,12 @@ with sync_playwright() as playwright:
     page.get_by_role("link", name="My Curriculum").click()
     page.get_by_role("button", name="Start diagnostic").click()
     expect(page.get_by_text("QUESTION 1 OF 20", exact=False)).to_be_visible()
-    page.locator(".option").first.click()
+    for index in range(20):
+        page.locator(".option").first.click()
+        expect(page.locator(".option").first).to_have_attribute("aria-pressed", "true")
+        if index < 19:
+            page.get_by_role("button", name="Save and next").click()
+            expect(page.get_by_text(f"QUESTION {index + 2} OF 20", exact=False)).to_be_visible()
     page.get_by_role("button", name="Submit session").click()
     page.get_by_role("button", name="Confirm submission").click()
     page.get_by_role("link", name="Open your first-week plan").click()
