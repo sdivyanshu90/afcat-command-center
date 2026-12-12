@@ -1,6 +1,8 @@
+import { QuestionMap } from './question-map';
+import { SubjectMark } from './aviation';
 import { Debrief } from './progress';
 import { type MutableRefObject, useEffect, useRef, useState } from 'react';
-import { Bookmark, Clock3, Flag, Lightbulb, Grid2X2 } from 'lucide-react';
+import { Bookmark, Clock3, Flag, Lightbulb, Grid2X2, Maximize, Minimize, Check } from 'lucide-react';
 import { api, displayTitle, duration, reviewLabel, type ReviewKind, safeUrl, subjectShort, type Session, type Dash, type Count, type Practice } from './types';
 import { Section, Stats } from './ui';
 
@@ -75,7 +77,17 @@ export function Player({pending,data,session,onSession,exit,onMentor,practice}:{
   const position=done?review:session.position, q=session.questions[position];
   const cursor=sequence.indexOf(position);
   const [showGrid,setShowGrid]=useState(false);
-  const grid=useRef<HTMLDivElement>(null);
+  const [narrow,setNarrow]=useState(()=>window.matchMedia('(max-width:960px)').matches);
+  const [focus,setFocus]=useState(false);
+  const focused=!done&&focus;
+  const compact=narrow||focused;
+  useEffect(()=>{
+    const media=window.matchMedia('(max-width:960px)');
+    const resize=()=>setNarrow(media.matches);
+    media.addEventListener('change',resize);
+    return ()=>media.removeEventListener('change',resize);
+  },[]);
+  useEffect(()=>{if(!compact||done||confirm)setShowGrid(false);},[compact,done,confirm]);
   const lastPosition=useRef(position);
   const [prompt,...passage]=q.prompt.split(/\n\n+/);
   useEffect(()=>{
@@ -83,21 +95,16 @@ export function Player({pending,data,session,onSession,exit,onMentor,practice}:{
     if(done)window.scrollTo(0,0);
   },[done]);
   useEffect(()=>{
-    const box=grid.current;
-    const current=box?.querySelector<HTMLElement>('[aria-current=step]');
-    if(box&&current&&current.offsetHeight){
-      const y=current.offsetTop-box.scrollTop;
-      if(y<0||y+current.offsetHeight>box.clientHeight)box.scrollTop=current.offsetTop-box.clientHeight/2;
-    }
     if(position!==lastPosition.current){
       const node=document.getElementById('attempt-item');
-      if(node&&node.getBoundingClientRect().top<0){
+      const covered=document.querySelector('.attempt-header')?.getBoundingClientRect().height??0;
+      if(node&&node.getBoundingClientRect().top<covered){
         node.scrollIntoView({block:'start'});
         node.focus({preventScroll:true});
       }
     }
     lastPosition.current=position;
-  },[position,showGrid,filter]);
+  },[position,filter]);
 
   async function retrySet(kind:ReviewKind) {
     setBusy(true);setError('');
@@ -169,24 +176,36 @@ export function Player({pending,data,session,onSession,exit,onMentor,practice}:{
   useEffect(()=>{
     function key(e:KeyboardEvent){
       if(document.querySelector('.sidebar.shown,.nav-popover:not([hidden]),dialog[open]') || blocked || confirm || e.altKey || e.ctrlKey || e.metaKey || (e.target as HTMLElement)?.closest('input,textarea,select,[contenteditable]'))return;
+      if(e.key==='Escape'&&focused){e.preventDefault();setFocus(false);return;}
       if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(sequence[cursor+(e.key==='ArrowRight'?1:-1)]);}
       if(/^[1-4]$/.test(e.key)&&session.finished===null&&!q.locked){e.preventDefault();void act('select',Number(e.key)-1);}
     }
     window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
   });
   const answered=session.questions.filter(x=>x.selected!==null).length;
+  const navigatorButton=compact&&<button type="button" className="secondary open-grid" onClick={()=>setShowGrid(true)}
+    aria-haspopup="dialog" aria-label="Show navigator" title="Show navigator">
+    <Grid2X2 size={18} aria-hidden/><span>Navigator</span>
+  </button>;
   return <>
     {done?<Section title="Session results" desc={displayTitle(session.title)+' · Raw AFCAT scoring'}>
       <button className="secondary" disabled={blocked} onClick={exit}>Dashboard</button>
-    </Section>:<header className="attempt-header">
+    </Section>:<header className={'attempt-header'+(focused?' is-focused':'')}>
       <h1>{displayTitle(session.title)}</h1>
+      <button type="button" className="focus-toggle" onClick={()=>{setShowGrid(false);setFocus(!focused);}}
+        title={focused?'Exit focus mode (Esc)':'Focus mode'} aria-label={focused?'Exit focus mode':'Focus mode'}>
+        {focused?<Minimize size={18} aria-hidden/>:<Maximize size={18} aria-hidden/>}
+        <span>{focused?'Exit focus':'Focus mode'}</span>
+      </button>
       <div className="attempt-controls">
         <span role="status" className="save-status">{busy?'Saving…':retry?'Save pending':saved?'Saved':'Autosave on'}</span>
         {remaining!==null&&<div className={'timer '+(remaining<=60?'urgent':'')} role="timer" aria-label="Time remaining">
           <Clock3 size={18} aria-hidden/><strong>{Math.floor(remaining/60)}:{String(remaining%60).padStart(2,'0')}</strong>
         </div>}
+        {navigatorButton}
         <button className="secondary" disabled={blocked} onClick={()=>void act('pause')}>Save and exit</button>
       </div>
+      <progress value={answered} max={session.questions.length} aria-label="Questions answered"/>
     </header>}
     {session.result&&<Stats stats={session.result}/>}
     {session.mode!=='diagnostic'&&session.result&&<Debrief session={session} data={data} result={session.result} practice={practice} jump={index=>{
@@ -196,7 +215,7 @@ export function Player({pending,data,session,onSession,exit,onMentor,practice}:{
     {session.mode==='diagnostic'&&session.result&&<div className="card panel">{session.result.blank>0?<p>You answered {answered} of 20. This partial attempt is saved. Complete all 20 in a diagnostic to set a new baseline. <a href="#curriculum">Return to My Curriculum</a></p>:<a href="#/curriculum/baseline">Open your first-week plan</a>}</div>}
     {session.result&&<><div className="card panel result-breakdown"><details open><summary>Subject breakdown</summary><Breakdown groups={session.result.groups.subject}/></details><details><summary>Topic breakdown</summary><Breakdown groups={session.result.groups.topic}/></details><details><summary>Difficulty breakdown</summary><Breakdown groups={session.result.groups.difficulty}/></details></div></>}
     {done&&<section className="card panel review-tools">
-      <h2>Review this attempt</h2>
+      <div className="board-heading"><h2>Review this attempt</h2>{navigatorButton}</div>
       <div className="actions">{(['all','incorrect','blank','marked'] as const).map(kind=>
         <button key={kind} className={kind===filter?'primary':'secondary'} disabled={!choices[kind].length||blocked}
           aria-pressed={filter===kind} onClick={()=>{setFilter(kind);setReview(choices[kind][0]);}}>
@@ -222,14 +241,31 @@ export function Player({pending,data,session,onSession,exit,onMentor,practice}:{
       </>}
     </div>}
 
-    <div className="player-grid attempt-layout">
-      <article id="attempt-item" tabIndex={-1} className="card question-card">
-        <div className="question-top"><div><span className="pill">{subjectShort[q.subject]}</span> <span className="pill neutral">{q.difficulty}</span></div><button className={'icon-button '+(q.bookmarked?'starred':'')} aria-label={q.bookmarked?'Remove bookmark':'Bookmark question'} aria-pressed={q.bookmarked} disabled={blocked} onClick={()=>act('bookmark',!q.bookmarked)}><Bookmark size={19}/></button></div>
-        <p className="eyebrow">QUESTION {position+1} OF {session.questions.length} · {q.topic}{done&&q.seconds!==undefined?' · '+duration(q.seconds):''}</p>
+    <div className={'attempt-layout'+(compact?' compact-attempt':'')}>
+      <article id="attempt-item" tabIndex={-1} className="question-card">
+        <div className="question-top">
+          <SubjectMark subject={q.subject}/>
+          <div>
+            <p className="eyebrow">QUESTION {position+1} OF {session.questions.length} · {subjectShort[q.subject]}</p>
+            <p className="question-details">{q.topic} · {q.difficulty}{done&&q.seconds!==undefined?' · '+duration(q.seconds):''}</p>
+          </div>
+          <button className={'icon-button '+(q.bookmarked?'starred':'')}
+            aria-label={q.bookmarked?'Remove bookmark':'Bookmark question'} title={q.bookmarked?'Remove bookmark':'Bookmark question'}
+            aria-pressed={q.bookmarked} disabled={blocked} onClick={()=>act('bookmark',!q.bookmarked)}><Bookmark size={21}/></button>
+        </div>
         <h2 className="prompt">{prompt}</h2>
         {passage.length>0&&<div className="passage">{passage.map((part,i)=><p key={i}>{part}</p>)}</div>}
         {q.diagram&&<pre className="diagram" aria-label="Question diagram">{q.diagram}</pre>}
-        <div className="options">{q.options.map((option,i)=><button type="button" className={'option '+(q.answer===i?'correct':q.selected===i&&q.answer!==undefined?'wrong':q.selected===i?'selected':'')} key={i} aria-pressed={q.selected===i} disabled={blocked||done||q.locked} onClick={()=>act('select',i)}><span>{'ABCD'[i]}</span><span>{option}</span>{q.answer===i?<small>Correct</small>:q.selected===i&&q.answer!==undefined?<small>Your answer</small>:null}</button>)}</div>
+        <div className="options">{q.options.map((option,i)=>{
+          const selected=q.selected===i;
+          const status=q.answer===i?'correct':selected&&q.answer!==undefined?'wrong':selected?'selected':'';
+          return <button type="button" className={'option '+status} key={i} aria-pressed={selected}
+            disabled={blocked||done||q.locked} onClick={()=>act('select',i)}>
+            <span>{'ABCD'[i]}</span><span>{option}</span>
+            {status==='correct'?<small>{selected?'Your answer · Correct':'Correct'}</small>:
+              status==='wrong'?<small>Your answer</small>:selected?<Check size={19} aria-hidden/>:null}
+          </button>;
+        })}</div>
         {!done&&<div className="actions split response-tools">
           <button className="plain muted" disabled={blocked||q.locked||q.selected===null} onClick={()=>act('select',null)}>Clear response</button>
           <button className={'plain muted '+(q.marked?'starred':'')} disabled={blocked} aria-pressed={q.marked} onClick={()=>act('mark',!q.marked)}><Flag size={15}/>{q.marked?'Marked for review':'Mark for review'}</button>
@@ -237,7 +273,7 @@ export function Player({pending,data,session,onSession,exit,onMentor,practice}:{
           {session.mode==='learn'&&!q.locked&&<button className="primary" disabled={blocked||q.selected===null} onClick={()=>act('check')}>Submit answer</button>}
         </div>}
         {hint&&q.hint&&<p className="notice">{q.hint}</p>}
-        {q.explanation&&<div className="explanation"><h3>Explanation</h3><p>{q.explanation}</p>{q.concept&&<p><strong>Concept</strong> · {q.concept}</p>}{q.family&&<p><strong>Pattern</strong> · {q.family}</p>}<small>{q.classification.replaceAll('_',' ')} · v{q.version}</small><div className="actions">{safeUrl(q.source)?<a href={q.source} target="_blank" rel="noreferrer">Question reference</a>:<span>{q.source}</span>}{q.references?.filter(url=>url!==q.source&&safeUrl(url)).map((url,i)=><a key={url} href={url} target="_blank" rel="noreferrer">Supporting reference {i+1}</a>)}{q.family&&<button className="text-button" disabled={blocked} onClick={async()=>{try{const lookup={subject:q.subject,topic:q.topic,family:q.family,filter:'new'};const r=await api<{count:number}>('count',lookup);if(!r.count){setError('You have already attempted all available variants in this pattern.');return;}if(!done)await api('answer',{id:session.id,index:position,kind:'pause',compact:true});practice({...lookup,count:Math.min(r.count,5)});}catch(err){setError((err as Error).message);}}}>Practise this pattern</button>}<button className="text-button" disabled={blocked} onClick={()=>onMentor(session.id,position)}>Ask mentor</button><button className="text-button" onClick={()=>setReport(!report)}>Report issue</button></div>
+        {q.explanation&&<div className="explanation"><h3>Explanation</h3><p>{q.explanation}</p>{q.concept&&<p><strong>Concept</strong> · {q.concept}</p>}{q.family&&q.family!==q.concept&&<p><strong>Pattern</strong> · {q.family}</p>}<small>{q.classification.replaceAll('_',' ')} · v{q.version}</small><div className="actions">{safeUrl(q.source)?<a href={q.source} target="_blank" rel="noreferrer">Question reference</a>:<span>{q.source}</span>}{q.references?.filter(url=>url!==q.source&&safeUrl(url)).map((url,i)=><a key={url} href={url} target="_blank" rel="noreferrer">Supporting reference {i+1}</a>)}{q.family&&<button className="text-button" disabled={blocked} onClick={async()=>{try{const lookup={subject:q.subject,topic:q.topic,family:q.family,filter:'new'};const r=await api<{count:number}>('count',lookup);if(!r.count){setError('You have already attempted all available variants in this pattern.');return;}if(!done)await api('answer',{id:session.id,index:position,kind:'pause',compact:true});practice({...lookup,count:Math.min(r.count,5)});}catch(err){setError((err as Error).message);}}}>Practise this pattern</button>}<button className="text-button" disabled={blocked} onClick={()=>onMentor(session.id,position)}>Ask mentor</button><button className="text-button" onClick={()=>setReport(!report)}>Report issue</button></div>
           {report&&<form className="actions" onSubmit={async e=>{e.preventDefault();try{await api('report',{id:session.id,index:position,message:reportMessage});setSent(true);setReport(false);}catch(err){setError((err as Error).message);}}}><input aria-label="Question issue" value={reportMessage} minLength={8} maxLength={1000} required onChange={e=>setReportMessage(e.target.value)}/><button className="secondary">Send report</button></form>}
           {sent&&<p role="status">Issue sent for review.</p>}
         </div>}
@@ -245,25 +281,16 @@ export function Player({pending,data,session,onSession,exit,onMentor,practice}:{
           <button className="secondary" disabled={blocked||cursor<=0} onClick={()=>go(sequence[cursor-1])}>Previous</button>
           {cursor===sequence.length-1&&!done?
             <button className="primary" disabled={blocked} onClick={()=>setConfirm(true)}>Finish session</button>:
-            <button className="primary" disabled={blocked||cursor===sequence.length-1} onClick={()=>go(sequence[cursor+1])}>{done?'Next':'Save and next'}</button>}
+            <button className={session.mode==='learn'&&!q.locked&&!done?'secondary':'primary'} disabled={blocked||cursor===sequence.length-1} onClick={()=>go(sequence[cursor+1])}>{done?'Next':'Save and next'}</button>}
         </div>
       </article>
-      <aside className="card panel palette">
-        <div className="palette-top">
-          <h2>{done?'Answer review':'Question navigator'}</h2>
-          <p>{answered} of {session.questions.length} answered</p>
-          <button type="button" className="text-button open-grid" onClick={()=>setShowGrid(!showGrid)} aria-controls="questions" aria-expanded={showGrid}>
-            <Grid2X2 size={18} aria-hidden/>{showGrid?'Hide navigator':'Show navigator'}
-          </button>
-        </div>
-        <div id="questions" className={showGrid?'grid-wrap expanded':'grid-wrap'}>
-          <div ref={grid} className="question-grid">{sequence.map(i=>{
-        const item=session.questions[i];
-        const status=done?item.selected===null?'Unattempted':item.selected===item.answer?'Correct':'Incorrect':item.marked?'Marked':item.selected!==null?'Answered':item.visited?'Unanswered':'Unvisited';
-        return <button key={item.id} className={status.toLowerCase()+(i===position?' active':'')} aria-current={i===position?'step':undefined} aria-label={'Question '+(i+1)+', '+status} disabled={blocked} onClick={()=>{go(i);setShowGrid(false);}}>{i+1}</button>;
-      })}</div><div className="legend">{(done?['Correct','Incorrect','Unattempted']:['Answered','Unanswered','Unvisited','Marked']).map(label=><span key={label}><i className={label.toLowerCase()}/>{label}</span>)}</div>
-        </div>
-      {!done&&<button className="secondary wide" disabled={blocked} onClick={()=>setConfirm(true)}>Submit session</button>}<p className="keyboard">{done?'Use the arrow keys to move through this review.':'Use 1–4 to answer and arrow keys to navigate.'}</p></aside>
+      <QuestionMap questions={session.questions} sequence={sequence} done={done} position={position}
+        blocked={blocked} compact={compact} open={showGrid} close={()=>setShowGrid(false)}
+        go={go} submit={()=>setConfirm(true)}/>
+      {!done&&compact&&<div className="compact-end">
+        <span>{answered} of {session.questions.length} answered</span>
+        <button className="text-button" disabled={blocked} onClick={()=>setConfirm(true)}>Submit session</button>
+      </div>}
     </div>
     {confirm&&<dialog ref={dialog} className="card modal" aria-labelledby="submit-title" onCancel={()=>setConfirm(false)}><h2 id="submit-title">Submit session?</h2><p>{answered} answered · {session.questions.length-answered} unattempted</p>
       {!!choices.marked.length&&<p>{choices.marked.length} marked for review. Saved responses count towards your score.</p>}
