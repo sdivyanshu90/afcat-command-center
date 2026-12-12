@@ -210,3 +210,35 @@ export async function checkRetries({call,another,advance}) {
   assert.equal((await call('dashboard')).assignments[0].attempt,null);
   assert.notEqual((await call('start',challenge)).id,first.id);
 }
+
+// A tag describes a selection rule, not a claim that two different tags
+// necessarily cover different academic content.
+export async function checkUnseenGroups({call,another,lookup}) {
+  const tag=item=>{
+    const q=lookup(item);
+    return JSON.stringify([q.subject,q.topic,q.variantGroup??q.family??q.id]);
+  };
+  for(const [subject,expected] of Object.entries({ga:978,en:1381,num:192,rea:171})) {
+    const settings={subject,filter:'unseenGroup'};
+    const before=await call('count',settings);
+    assert.equal(before.count,expected);
+    assert.ok(before.records>before.count);
+    const first=await call('start',{...settings,count:25});
+    assert.equal(new Set(first.questions.map(tag)).size,25);
+    assert.ok(first.questions.every(q=>q.family===undefined&&q.answer===undefined));
+    for(let i=0;i<4;i++)await call('answer',{id:first.id,kind:'select',index:i,value:1,compact:true});
+    await call('answer',{id:first.id,kind:'submit'});
+    const used=new Set(first.questions.slice(0,4).map(tag));
+    const after=await call('count',settings);
+    assert.equal(after.count,before.count-4);
+    assert.equal((await another('count',settings)).count,before.count);
+    const next=await call('start',{...settings,count:100});
+    assert.equal(new Set(next.questions.map(tag)).size,100);
+    assert.ok(next.questions.every(item=>!used.has(tag(item))));
+  }
+  const few={filter:'unseenGroup',subject:'num',topic:'Trains',difficulty:'Medium'};
+  const size=(await call('count',few)).count;
+  assert.ok(size>0&&size<100);
+  assert.equal((await call('start',{...few,count:size})).questions.length,size);
+  await assert.rejects(async()=>call('start',{...few,count:size+1}),/eligible groups/);
+}

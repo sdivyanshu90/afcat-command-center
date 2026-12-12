@@ -1,7 +1,7 @@
 import { readCardProgress, cardRequest, rateCard } from '../shared/cards.mjs';
 import { validateAffair, installAffairsSql, affair } from '../shared/affairs.mjs';
 import { dateKey } from '../shared/calendar.mjs';
-import { candidates, savePlan, selection, sessionPlan } from '../shared/selection.mjs';
+import { countQuery, savePlan, selection, sessionPlan } from '../shared/selection.mjs';
 import { dashboardQueries, dashboardView } from '../shared/dashboard.mjs';
 import { taskMutation } from '../shared/planner.mjs';
 import { closeVisit, finishAttempt, scoringItemsSql } from '../shared/scoring.mjs';
@@ -320,16 +320,9 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
     if(action==='dashboard') {expire();return dashboard(user);}
     if(action==='count' || action==='patterns') {
       const settings=selection.parse(input);
-      const counts=s=>{
-        const {where,args}=candidates(user,s,clock());
-        return get(`SELECT COUNT(*) AS count,COUNT(DISTINCT json_array(q.subject,q.topic,COALESCE(json_extract(q.body,'$.family'),q.id))) AS patterns
-          FROM published_questions q WHERE ${where}`,...args);
-      };
-      if(action==='patterns') {
-        const {where,args}=candidates(user,{...settings,family:''},clock());
-        return all(`SELECT json_extract(q.body,'$.family') AS family,COUNT(*) AS count
-          FROM published_questions q WHERE ${where} AND json_extract(q.body,'$.family') IS NOT NULL GROUP BY family ORDER BY family`,...args);
-      }
+      const now=clock();
+      const counts=s=>get(...countQuery(user,s,now));
+      if(action==='patterns')return all(...countQuery(user,settings,now,true));
       if(settings.mode==='mock') return {bySubject:Object.fromEntries(Object.keys(subjects).map(subject=>[subject,counts({...settings,subject}).count]))};
       return counts(settings);
     }

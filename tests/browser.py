@@ -234,6 +234,17 @@ with sync_playwright() as playwright:
     page.get_by_role("button", name="Drill Time and Work", exact=True).click()
     expect(page.get_by_label("Topic", exact=True)).to_have_value("Time and Work")
     expect(page.get_by_label("Question count")).to_have_value("5")
+    page.get_by_label("Question history").select_option("unseenGroup")
+    expect(page.get_by_role("status")).to_contain_text("unseen groups from")
+    page.get_by_label("Question count").fill("100")
+    smaller = page.get_by_role("button", name=re.compile(r"^Use [0-9]+ available"))
+    expect(smaller).to_be_visible()
+    size = smaller.inner_text().split()[1]
+    smaller.click()
+    expect(page.get_by_label("Question count")).to_have_value(size)
+    page.get_by_role("button", name="Start session").click()
+    expect(page.get_by_role("heading", name="New patterns · Time and Work")).to_be_visible()
+    expect(page.get_by_text(f"QUESTION 1 OF {size} ·", exact=False)).to_be_visible()
 
     # Confirm the server rejects direct retrieval of seed answers and cross-site writes.
     assert page.request.get(base + "/data/awareness.json").status == 404

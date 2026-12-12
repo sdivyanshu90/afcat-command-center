@@ -195,7 +195,7 @@ test('50,000-question capacity smoke test pages inventory and builds a filtered 
   assert.equal(inventory.records.length,30);
 });
 
-test('expanded packs preserve existing attempts, cover all topics, and seed each subject once',t=>{
+test('expanded packs preserve existing attempts, cover all topics, and seed each subject once',async t=>{
   const directory=mkdtempSync(join(tmpdir(),'afcat-expansion-'));
   const filename=join(directory,'database.sqlite');
   t.after(()=>rmSync(directory,{recursive:true,force:true}));
@@ -217,6 +217,14 @@ test('expanded packs preserve existing attempts, cover all topics, and seed each
       if(priority!=='supporting') assert.ok(call('count',{subject,topic}).count>=5,'Thin topic: '+topic);
     }
   }
+  const {checkUnseenGroups}=await import('./study-workflows.mjs');
+  const tagged=db.api('guest').cookie,other=db.api('guest').cookie;
+  const reader=new DatabaseSync(filename,{readOnly:true});
+  try{
+    const find=reader.prepare('SELECT body FROM question_versions WHERE question_id=? AND version=?');
+    await checkUnseenGroups({call:(name,input)=>db.api(name,input,tagged),another:(name,input)=>db.api(name,input,other),
+      lookup:q=>JSON.parse(find.get(q.id,q.version).body)});
+  } finally{reader.close();}
   const mock=call('start',{mode:'mock'});
   const mockTopics=new Set(mock.questions.map(q=>q.subject+'|'+q.topic));
   assert.ok(mockTopics.size>=40,'Full mock should sample broadly');

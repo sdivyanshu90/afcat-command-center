@@ -106,6 +106,11 @@ test('Worker boots a fresh database, loads all practice packs and preserves asse
   await assert.rejects(call('inventory'),/Editorial access/);
   const adminStore=()=>createWorkerStore(d1,{clock:()=>time,adminPassword:'administration test secret'});
   const admin=(await adminStore().api('login',{email:'admin@afcat.local',password:'administration test secret'})).cookie;
+  const {checkUnseenGroups}=await import('./study-workflows.mjs');
+  const tagged=(await store().api('guest')).cookie,other=(await store().api('guest')).cookie;
+  const find=sql.prepare('SELECT body FROM question_versions WHERE question_id=? AND version=?');
+  await checkUnseenGroups({call:(name,input)=>store().api(name,input,tagged),another:(name,input)=>store().api(name,input,other),
+    lookup:q=>JSON.parse(find.get(q.id,q.version).body)});
   const imported=await adminStore().api('import',{entries:Array.from({length:500},(_,i)=>({
     subject:'num',topic:'Averages and Percentages',subtopic:'Fixture',prompt:'Editorial test fixture row '+i,
     options:['One','Two','Three','Four'],answer:0,explanation:'Fixture explanation for deployment testing.',difficulty:'Easy',source:'https://example.test/fixture'
