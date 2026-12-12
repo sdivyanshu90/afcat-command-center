@@ -1,6 +1,6 @@
 import { ArrowUpRight, BookOpen, Brain, Calculator, Globe2, Shield, Target, Layers, Activity, Clock3, CircleCheck, Flame } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { ids, subjectShort, subjectDetails, type Dash, type Subject, type Count, type Practice } from './types';
+import { duration, ids, subjectShort, subjectDetails, type Dash, type Subject, type Count, type Practice } from './types';
 
 export const subjectIcons = {ga:Globe2,en:BookOpen,num:Calculator,rea:Brain};
 export function Section({title,desc,children}:{title:string;desc?:string;children?:ReactNode}) {
@@ -13,7 +13,7 @@ export function Stats({stats}:{stats:Count}) {
   const attempted=stats.correct+stats.incorrect;
   return <div className="stats-grid">{[
     ['Raw score',stats.score+' / '+stats.total*3],['Correct',stats.correct],['Incorrect',stats.incorrect],['Unattempted',stats.blank],
-    ['Accuracy',attempted?Math.round(stats.correct/attempted*100)+'%':'—'],['Attempt rate',Math.round(attempted/stats.total*100)+'%'],['Avg. response time',attempted?Math.round(stats.seconds/attempted)+' sec':'—']
+    ['Accuracy',attempted?Math.round(stats.correct/attempted*100)+'%':'—'],['Attempt rate',Math.round(attempted/stats.total*100)+'%'],['Avg. response time',attempted?duration(Math.round(stats.seconds/attempted)):'—'],['Active study time',duration(stats.activeSeconds??stats.seconds)]
   ].map(([label,value])=><div className="card stat" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>;
 }
 export function Dashboard({data:d,go,practice,open}:{data:Dash;go:(route:string)=>void;practice:(settings:Partial<Practice>)=>void;open:(id:string)=>void}) {
@@ -32,7 +32,7 @@ export function Dashboard({data:d,go,practice,open}:{data:Dash;go:(route:string)
       {[
         {label:'Questions attempted',value:attempts,note:'Across completed sessions',Icon:CircleCheck,color:'sky'},
         {label:'Practice accuracy',value:percent===null?'—':percent+'%',note:attempts?d.totals.correct+' correct answers':'Complete a session to begin',Icon:Target,color:'violet'},
-        {label:'Study streak',value:d.streak+' '+(d.streak===1?'day':'days'),note:Math.round(d.totals.seconds/60)+' min studied in sessions',Icon:Flame,color:'orange'},
+        {label:'Study streak',value:d.streak+' '+(d.streak===1?'day':'days'),note:duration(d.totals.seconds)+' in completed sessions',Icon:Flame,color:'orange'},
         {label:'Latest mock score',value:d.latest?d.latest.score+' / 300':'—',note:d.latest?'View answer review':'Take your first full mock',Icon:Activity,color:'mint'}
       ].map(({label,value,note,Icon,color})=><div className="card metric" key={label}><div className={'icon-box '+color}><Icon size={19}/></div><span>{label}</span><strong>{value}</strong>{label==='Latest mock score'?<button className="plain muted" onClick={()=>d.latest?open(d.latest.id):go('mocks')}>{note}</button>:<small>{note}</small>}</div>)}
     </div>

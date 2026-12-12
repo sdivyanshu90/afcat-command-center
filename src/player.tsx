@@ -1,12 +1,12 @@
 import { MockDebrief } from './progress';
 import { useEffect, useRef, useState } from 'react';
 import { Bookmark, ChevronLeft, ChevronRight, Clock3, Flag, Lightbulb } from 'lucide-react';
-import { api, displayTitle, safeUrl, subjectShort, type Session, type Dash, type Count, type Practice } from './types';
+import { api, displayTitle, duration, safeUrl, subjectShort, type Session, type Dash, type Count, type Practice } from './types';
 import { Section, Stats } from './ui';
 
 export function Breakdown({groups}:{groups:Record<string,Count>}) {
   if(!Object.keys(groups).length) return null;
-  return <div className="table-wrap"><table><thead><tr><th scope="col">Area</th><th scope="col">Raw score</th><th scope="col">Accuracy</th><th scope="col">Time</th></tr></thead><tbody>{Object.entries(groups).map(([key,v])=><tr key={key}><td>{key.includes('|')?key.split('|')[1]:subjectShort[key as keyof typeof subjectShort]??key}</td><td>{v.score} / {v.total*3}</td><td>{v.correct+v.incorrect?Math.round(v.correct/(v.correct+v.incorrect)*100)+'%':'—'}</td><td>{v.seconds} s</td></tr>)}</tbody></table></div>;
+  return <div className="table-wrap"><table><thead><tr><th scope="col">Area</th><th scope="col">Raw score</th><th scope="col">Accuracy</th><th scope="col">Active time</th></tr></thead><tbody>{Object.entries(groups).map(([key,v])=><tr key={key}><td>{key.includes('|')?key.split('|')[1]:subjectShort[key as keyof typeof subjectShort]??key}</td><td>{v.score} / {v.total*3}</td><td>{v.correct+v.incorrect?Math.round(v.correct/(v.correct+v.incorrect)*100)+'%':'—'}</td><td>{duration(v.activeSeconds??v.seconds)}</td></tr>)}</tbody></table></div>;
 }
 type Change={kind:string;index:number;value?:boolean|number|null};
 type Patch=Pick<Session,'id'|'position'|'serverNow'> & {index:number;patch:Partial<Session['questions'][number]>};
@@ -112,7 +112,7 @@ export function Player({data,session,onSession,exit,onMentor,practice}:{data:Das
     <div className="player-grid">
       <article className="card question-card">
         <div className="question-top"><div><span className="pill">{subjectShort[q.subject]}</span> <span className="pill neutral">{q.difficulty}</span></div><button className={'icon-button '+(q.bookmarked?'starred':'')} aria-label={q.bookmarked?'Remove bookmark':'Bookmark question'} aria-pressed={q.bookmarked} disabled={busy} onClick={()=>act('bookmark',!q.bookmarked)}><Bookmark size={19}/></button></div>
-        <p className="eyebrow">QUESTION {position+1} OF {session.questions.length} · {q.topic}</p>
+        <p className="eyebrow">QUESTION {position+1} OF {session.questions.length} · {q.topic}{done&&q.seconds!==undefined?' · '+duration(q.seconds):''}</p>
         <h2 className="prompt">{q.prompt}</h2>
         {q.diagram&&<pre className="diagram" aria-hidden="true">{q.diagram}</pre>}
         <div className="options">{q.options.map((option,i)=><button type="button" className={'option '+(q.answer===i?'correct':q.selected===i&&q.answer!==undefined?'wrong':q.selected===i?'selected':'')} key={i} aria-pressed={q.selected===i} disabled={busy||done||q.locked} onClick={()=>act('select',i)}><span>{'ABCD'[i]}</span>{option}{q.answer===i&&<small>Correct</small>}</button>)}</div>

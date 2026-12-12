@@ -45,7 +45,8 @@ function questionView(item,row) {
     id,version,subject,topic,subtopic,objective,prompt,options,difficulty,style,classification,diagram,
     ...state(item),
     ...(learning && q.hint?{hint:q.hint}:{}),
-    ...(row.finished!==null?{seconds:item.seconds}:{}),
+    ...(row.finished!==null?{seconds:item.seconds+(item.started_view===null?0:
+      Math.floor(Math.min(60000,Math.max(0,row.finished-item.started_view))/1000))}:{}),
     ...(reveal?{answer:q.answer,explanation:q.explanation,...questionSources(q),family:q.family,concept:q.concept}:{})
   };
 }
@@ -60,6 +61,17 @@ export function sessionView(row,items,now,change) {
     return {...header,index:item.position,patch:item.locked?questionView(item,row):state(item)};
   }
   const result=row.result?JSON.parse(row.result):null;
-  return {...header,mode:row.mode,title:row.title,deadline:row.deadline,finished:row.finished,
-    result,questions:items.map(item=>questionView(item,row))};
+  const questions=items.map(item=>questionView(item,row));
+  if(result && result.activeSeconds===undefined) {
+    // Versions before activeSeconds retained per-item times. Enrich the
+    // review without changing any saved result, question or answer.
+    result.activeSeconds=questions.reduce((sum,q)=>sum+q.seconds,0);
+    for(const q of questions) {
+      for(const [kind,key] of [['subject',q.subject],['topic',q.subject+'|'+q.topic],['difficulty',q.difficulty]]) {
+        const stats=result.groups[kind]?.[key];
+        if(stats)stats.activeSeconds=(stats.activeSeconds??0)+q.seconds;
+      }
+    }
+  }
+  return {...header,mode:row.mode,title:row.title,started:row.started,deadline:row.deadline,finished:row.finished,result,questions};
 }

@@ -13,8 +13,10 @@ export const pageSize=20;
 export function historyQuery(input,userId) {
   const settings=z.object({kind:z.enum(['completed','mock','unfinished']),page}).parse(input);
   const filter={completed:'finished IS NOT NULL',mock:"mode='mock'",unfinished:'finished IS NULL'}[settings.kind];
-  return ['SELECT id,title,mode,started,deadline,finished,result FROM sessions WHERE user_id=? AND '+filter+
-    ' ORDER BY '+(settings.kind==='completed'?'finished':'started')+' DESC,rowid DESC LIMIT ? OFFSET ?',userId,pageSize+1,settings.page*pageSize];
+  const order={completed:'finished',mock:'COALESCE(finished,started)',unfinished:'started'}[settings.kind];
+  return [`SELECT id,title,mode,started,deadline,finished,json_remove(result,'$.groups') AS result
+    FROM sessions WHERE user_id=? AND ${filter} ORDER BY ${order} DESC,rowid DESC LIMIT ? OFFSET ?`,
+    userId,pageSize+1,settings.page*pageSize];
 }
 export function historyRow(s) {
   return {id:s.id,title:s.title,mode:s.mode,started:s.started,deadline:s.deadline,finished:s.finished,result:s.result?JSON.parse(s.result):null};

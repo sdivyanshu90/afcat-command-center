@@ -263,3 +263,27 @@ test('compact autosaves, pinned restores and full reviews',async t=>{
   const {checkAutosave}=await import('./study-workflows.mjs');
   await checkAutosave({call:use,advance});
 });
+
+test('include skipped time in study duration and rank mocks by completion',async t=>{
+  const directory=mkdtempSync(join(tmpdir(),'afcat-time-'));
+  const filename=join(directory,'database.sqlite');
+  t.after(()=>rmSync(directory,{recursive:true,force:true}));
+  const {use,advance}=fixture(t,filename);
+  const {checkTimeAndOrder}=await import('./study-workflows.mjs');
+  await checkTimeAndOrder({call:use,advance});
+  // Simulate saved, pre-upgrade results without the active-time field.
+  const db=new DatabaseSync(filename);
+  const rows=db.prepare('SELECT id,result FROM sessions').all();
+  for(const row of rows){
+    const original=JSON.stringify(JSON.parse(row.result),(key,value)=>key==='activeSeconds'?undefined:value);
+    db.prepare('UPDATE sessions SET result=? WHERE id=?').run(original,row.id);
+  }
+  const legacy=use('dashboard');
+  assert.equal(legacy.totals.seconds,63);
+  const practice=use('session',{id:legacy.recentCompleted.find(s=>s.mode==='learn').id});
+  assert.equal(practice.result.activeSeconds,60);
+  assert.equal(practice.result.groups.subject.ga.activeSeconds,60);
+  assert.equal(practice.result.seconds,8);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM sessions WHERE json_extract(result,'$.activeSeconds') IS NOT NULL").get().n,0);
+  db.close();
+});

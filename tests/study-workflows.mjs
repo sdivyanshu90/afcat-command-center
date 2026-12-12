@@ -90,3 +90,29 @@ export async function checkAutosave({call,advance}) {
   assert.equal(done.questions[0].answer,keyed.patch.answer);
   assert.deepEqual((await act('submit')).result,done.result);
 }
+
+export async function checkTimeAndOrder({call,advance}) {
+  const start=await call('start',{count:2,subject:'ga',topic:'Indian Polity'});
+  const action=(kind,index=0,value)=>call('answer',{kind,id:start.id,index,value});
+  advance(52000);
+  await action('visit',1);
+  advance(8000);
+  await action('select',1,2);
+  const review=await action('submit');
+  assert.equal(review.result.activeSeconds,60);
+  assert.equal(review.result.seconds,8);
+  assert.equal(review.result.groups.subject.ga.activeSeconds,60);
+  assert.deepEqual(review.questions.map(q=>q.seconds),[52,8]);
+  assert.equal((await call('dashboard')).totals.seconds,60);
+  assert.deepEqual((await call('session',{id:start.id})).result,review.result);
+  const older=await call('start',{mode:'mock'});
+  advance(1000);
+  const newer=await call('start',{mode:'mock'});
+  await call('answer',{kind:'submit',id:newer.id});
+  advance(2000);
+  const last=await call('answer',{kind:'submit',id:older.id});
+  assert.equal(last.result.seconds,0);
+  assert.equal(last.result.activeSeconds,3);
+  assert.equal((await call('dashboard')).latest.id,older.id);
+  assert.equal((await call('history',{kind:'mock'})).rows[0].id,older.id);
+}

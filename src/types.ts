@@ -1,9 +1,9 @@
 export type Subject = 'ga' | 'en' | 'num' | 'rea';
-export type Count = {correct:number;incorrect:number;blank:number;score:number;total:number;seconds:number};
+export type Count = {correct:number;incorrect:number;blank:number;score:number;total:number;seconds:number;activeSeconds?:number};
 export type Result = Count & {groups:{subject:Record<string,Count>;topic:Record<string,Count>;difficulty:Record<string,Count>}};
-export type History = {id:string;title:string;mode:string;started:number;deadline:number|null;finished:number|null;result:Result|null};
-export type Question = {id:string; version:number; subject:Subject;topic:string;subtopic:string;prompt:string;options:string[];answer?:number;explanation?:string;source?:string;family?:string;concept?:string;references?:string[];classification:string;objective:string;difficulty:string;style:string;diagram?:string;hint?:string;selected:number|null;marked:boolean;visited:boolean;locked:boolean;bookmarked:boolean};
-export type Session = {id:string;mode:string;title:string;deadline:number|null;finished:number|null;serverNow:number;position:number;result:Result|null;questions:Question[]};
+export type History = {id:string;title:string;mode:string;started:number;deadline:number|null;finished:number|null;result:Count|null};
+export type Question = {id:string; version:number; subject:Subject;topic:string;subtopic:string;prompt:string;options:string[];answer?:number;explanation?:string;source?:string;family?:string;concept?:string;references?:string[];classification:string;objective:string;difficulty:string;style:string;diagram?:string;hint?:string;selected:number|null;marked:boolean;visited:boolean;locked:boolean;bookmarked:boolean;seconds?:number};
+export type Session = {id:string;started:number;mode:string;title:string;deadline:number|null;finished:number|null;serverNow:number;position:number;result:Result|null;questions:Question[]};
 export type Profile = {name:string;level:'Beginner'|'Intermediate'|'Advanced';minutes:number;priority:Subject;scope:'priority'|'all';target:number|null;confidence:Partial<Record<Subject,number>>};
 export type Task = {id:string;title:string;topic:string;subject:Subject;minutes:number;route:string;objective:string;questions:number;done:boolean};
 export type Topic = [string,string,string,'high'|'medium'|'supporting'];
@@ -18,7 +18,7 @@ export type ExamAnalysis = {
   findings:{subject:Subject;summary:string;anchors:string}[];
   historicalSamples:{label:string;type:string;range:string;items:number;details:string;url:string}[]; historicalLimit:string;
 };
-export type Dash = {profile:Profile;account:{guest:boolean;role:string;email:string}|null;subjects:Record<Subject,string>;taxonomy:Record<Subject,Topic[]>;blueprint:Blueprint;days:number;count:number;inventory:{subject:Subject;topic:string;subtopic:string;difficulty:string;count:number}[];due:number;streak:number;weakPatterns:{subject:Subject;topic:string;family:string;attempts:number;accuracy:number;incorrect:number}[];totals:{correct:number;incorrect:number;seconds:number};topics:TopicStats[];weakest:TopicStats[];coverage:number;tasks:Task[];stages:string[];stage:string;latest:{id:string;score:number}|null;history:History[];resume:string|null;baseline:History|null;recentCompleted:History[];historical:Historical[];research:{analysis:ExamAnalysis;notification:string;syllabus:string;models:string;portal:string;checked:string;papers:Paper[];affairs:Affair[];formats:{label:string;source:string}[];sample:{modelDocuments:number;historicalQuestionsCoded:number;quality:string}}};
+export type Dash = {profile:Profile;account:{guest:boolean;role:string;email:string}|null;subjects:Record<Subject,string>;taxonomy:Record<Subject,Topic[]>;blueprint:Blueprint;days:number;count:number;inventory:{subject:Subject;topic:string;subtopic:string;difficulty:string;count:number}[];due:number;streak:number;weakPatterns:{subject:Subject;topic:string;family:string;attempts:number;accuracy:number;incorrect:number}[];totals:{correct:number;incorrect:number;seconds:number};topics:TopicStats[];weakest:TopicStats[];coverage:number;tasks:Task[];stages:string[];stage:string;latest:{id:string;score:number}|null;history:History[];resume:string|null;baseline:(History & {result:Result})|null;recentCompleted:History[];historical:Historical[];research:{analysis:ExamAnalysis;notification:string;syllabus:string;models:string;portal:string;checked:string;papers:Paper[];affairs:Affair[];formats:{label:string;source:string}[];sample:{modelDocuments:number;historicalQuestionsCoded:number;quality:string}}};
 export type Historical = {source:string;year:number;cycle:string;classification:string;count:number};
 export type Practice = {mode:string;subject:string;topic:string;subtopic:string;difficulty:string;filter:string;count:number;challenge?:string;family?:string;reason?:string;paper?:Omit<Historical,'count'>};
 export const ids:Subject[] = ['ga','en','num','rea'];
@@ -39,4 +39,9 @@ export async function api<T>(action:string,body:unknown={}):Promise<T> {
     return result as T;
   }
   throw Error('The question bank is still being prepared. Try again in a moment.');
+}
+
+export function duration(seconds:number) {
+  const minutes=Math.floor(seconds/60);
+  return [(minutes?minutes+' min':''),(seconds%60||!minutes?seconds%60+' s':'')].filter(Boolean).join(' ');
 }

@@ -1,10 +1,11 @@
+import { closeVisit, finishAttempt, scoringItemsSql } from '../shared/scoring.mjs';
 import { activitySchema, activitySql, annotation, historyQuery, historyRow, notebookQuery, pageResult, reasonFilter, retainedPromptsSql } from '../shared/study.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { z } from 'zod';
-import { answerSchema, itemQuery, orderedQuestion, sessionView } from '../shared/session.mjs';
+import { answerSchema, itemQuery, sessionView } from '../shared/session.mjs';
 import { questionPacks } from '../data/packs.mjs';
 
 const read = name => JSON.parse(readFileSync(new URL('../data/' + name + '.json', import.meta.url), 'utf8'));
@@ -157,41 +158,9 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
     if(token) run('DELETE FROM auth WHERE token=?',digest(token));
     return {cookie:issue(user.id),value:{ok:true}};
   }
-  const items=id=>all('SELECT i.*, v.body FROM session_items i JOIN question_versions v ON v.question_id=i.question_id AND v.version=i.question_version WHERE i.session_id=? ORDER BY i.position',id);
-  function closeVisit(row,now) {
-    run('UPDATE session_items SET seconds=seconds+MAX(0,MIN(60000,MIN(?,?)-started_view))/1000,started_view=NULL WHERE session_id=? AND started_view IS NOT NULL',now,row.deadline??now,row.id);
-  }
   function finish(row,now) {
-    if(row.finished!==null) return;
-    closeVisit(row,now);
-    const groups={subject:{},topic:{},difficulty:{},pattern:{}};
-    const totals={correct:0,incorrect:0,blank:0,score:0,total:0,seconds:0};
-    function record(target,recognition,selected,seconds) {
-      target.total++;
-      target.seconds+=selected===null?0:seconds;
-      if(selected===null) target.blank++;
-      else if(recognition){target.correct++;target.score+=3;}
-      else {target.incorrect++;target.score--;}
-    }
-    for(const item of items(row.id)){
-      const q=orderedQuestion(item), correct=item.selected===q.answer;
-      record(totals,correct,item.selected,item.seconds);
-      for(const [kind,key] of [['subject',q.subject],['topic',q.subject+'|'+q.topic],['difficulty',q.difficulty]]) {
-        const group=groups[kind][key]??={correct:0,incorrect:0,blank:0,score:0,total:0,seconds:0};
-        record(group,correct,item.selected,item.seconds);
-      }
-      if(item.selected===null) continue;
-      if(q.family) {
-        const label=encode([q.subject,q.topic,q.family]);
-        record(groups.pattern[label]??={correct:0,incorrect:0,blank:0,score:0,total:0,seconds:0},correct,item.selected,item.seconds);
-      }
-      const previous=get('SELECT stage FROM revision WHERE user_id=? AND question_id=?',row.user_id,item.question_id);
-      if(!correct || previous) {
-        const stage=correct?Math.min((previous?.stage??0)+1,4):0;
-        run('INSERT INTO revision VALUES(?,?,?,?) ON CONFLICT(user_id,question_id) DO UPDATE SET due=excluded.due,stage=excluded.stage',row.user_id,item.question_id,now+[1,3,7,14,30][stage]*day,stage);
-      }
-    }
-    run('UPDATE sessions SET finished=?,result=? WHERE id=? AND finished IS NULL',now,encode({...totals,groups}),row.id);
+    const items=all(scoringItemsSql,row.user_id,row.id);
+    return finishAttempt(run,row,now,items);
   }
   function expire() {
     const due=all('SELECT * FROM sessions WHERE finished IS NULL AND deadline<=? ORDER BY deadline LIMIT 100',clock());
@@ -296,9 +265,9 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
       else run('DELETE FROM bookmarks WHERE user_id=? AND question_id=?',user.id,item.question_id);
     } else if(row.finished===null) {
       if(kind==='submit') finish(row,now);
-      if(kind==='pause') closeVisit(row,now);
+      if(kind==='pause') closeVisit(run,row,now);
       if(kind==='visit') {
-        closeVisit(row,now);
+        closeVisit(run,row,now);
         run('UPDATE session_items SET visited=1,started_view=? WHERE session_id=? AND position=?',now,id,index);
         run('UPDATE sessions SET position=? WHERE id=?',index,id);
       }
@@ -310,13 +279,14 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
   }
   function dashboard(user) {
     const profile=user?decode(user.profile):defaults;
-    const sessions=user?all('SELECT * FROM sessions WHERE user_id=? ORDER BY started DESC,rowid DESC',user.id):[];
+    const sessions=user?all('SELECT *,CASE WHEN finished IS NOT NULL AND json_extract(result,\'$.activeSeconds\') IS NULL THEN (SELECT SUM(seconds) FROM session_items i WHERE i.session_id=sessions.id) END AS legacy_seconds FROM sessions WHERE user_id=? ORDER BY started DESC,rowid DESC',user.id):[];
     const completed=sessions.filter(s=>s.finished!==null);
     const totals={correct:0,incorrect:0,seconds:0};
     const mastery={}, patternMastery={};
     for(const session of completed){
       const result=decode(session.result);
-      for(const key of Object.keys(totals)) totals[key]+=result[key];
+      totals.correct+=result.correct;totals.incorrect+=result.incorrect;
+      totals.seconds+=result.activeSeconds??session.legacy_seconds??result.seconds;
       for(const [topic,stats] of Object.entries(result.groups.topic)) {
         const aggregate=mastery[topic]??={correct:0,incorrect:0,seconds:0};
         for(const key of Object.keys(aggregate)) aggregate[key]+=stats[key];
@@ -366,7 +336,7 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
     });
     const baseline=completed.filter(s=>s.mode==='diagnostic' && decode(s.result).blank<decode(s.result).total).sort((a,b)=>b.finished-a.finished)[0];
     const unfinished=sessions.find(s=>s.finished===null);
-    const latest=completed.find(s=>s.mode==='mock');
+    const latest=completed.filter(s=>s.mode==='mock').sort((a,b)=>b.finished-a.finished)[0];
     return {profile,account:user?{guest:user.email.endsWith('@guest.invalid'),role:user.role,email:user.email.endsWith('@guest.invalid')?'':user.email}:null,subjects,taxonomy,blueprint:b,days,count,inventory,due,streak,totals,topics,weakPatterns,weakest:weakest.slice(0,6),coverage:known.length,tasks,stages,stage:stages[stageIndex],latest:latest?{id:latest.id,score:decode(latest.result).score}:null,
       resume:unfinished?unfinished.id:null,baseline:baseline?historyRow(baseline):null,
       recentCompleted:completed.slice().sort((a,b)=>b.finished-a.finished).slice(0,10).map(historyRow),
