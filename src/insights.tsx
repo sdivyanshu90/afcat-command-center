@@ -59,13 +59,14 @@ export function ScoreHistory({data:d,open}:{data:Dash;open:(id:string)=>void}){
         // A +3/-1 score spans four marks per item. Zero is one quarter
         // above the bottom and all bars share the same signed scale.
         const raw=result.score/(4*result.total)*100;
+        const label=date.split(' ').slice(0,2).join(' ');
         const desc=displayTitle(s.title)+' · '+date+' · '+result.score+' of '+result.total*3;
-        return <button className="chart-col" key={s.id} aria-label={desc} title={desc} onClick={()=>open(s.id)}>
-          <strong>{result.score}</strong>
+        return <button className="chart-col" key={s.id} title={desc} onClick={()=>open(s.id)}>
+          <strong>{result.score} </strong>
           <span className="chart-area" aria-hidden>
             {raw!==0&&<i className={raw<0?'below':''} style={{height:Math.abs(raw)+'%',bottom:(25+Math.min(0,raw))+'%'}}/>}
           </span>
-          <small>{date.split(' ').slice(0,2).join(' ')}</small>
+          <small>{label}</small><span className="sr-only"> · {desc}</span>
         </button>;
       })}</div>
       <small>The line marks zero. Bars show raw marks relative to the available marks in each session.</small>

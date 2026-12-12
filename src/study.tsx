@@ -144,7 +144,7 @@ export function CurrentAffairs({data:d}:{data:Dash}) {
         <article className="source-row" key={r.url+r.title}>
           <div><span className="pill">{r.category}</span>
             {recall?<details className="lesson"><summary>{r.prompt??'Recall a key fact about '+r.title+'.'}</summary><p>{r.summary}</p></details>:
-              <><h3>{r.title}</h3><p>{r.summary}</p></>}
+              <><h2>{r.title}</h2><p>{r.summary}</p></>}
             <small>Event {fmtDate(r.event)} · Published {fmtDate(r.published)} · Checked {fmtDate(r.verified)}</small></div>
           <a className="secondary" href={r.url} target="_blank" rel="noreferrer">Read source</a>
         </article>)}
@@ -215,7 +215,7 @@ export function Account({data:d,go,refresh}:{data:Dash;go:(s:string)=>void;refre
   const [profile,setProfile]=useState<Profile>(d.profile),[mode,setMode]=useState<'signup'|'login'>('signup'),[status,setStatus]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const change=<K extends keyof Profile>(key:K,value:Profile[K])=>setProfile(previous=>({...previous,[key]:value}));
   return <><Section title="Profile" desc="Manage your study preferences and account."/>
-    {error&&<p className="error" role="alert">{error}</p>}{status&&<p className="notice" role="status">{status}</p>}
+    {error&&<p className="error" role="alert">{error}</p>}{status&&<p className="notice" role="status">{status} <a href="#curriculum">Open my study plan</a></p>}
     {(!d.account||d.account.guest)?<div className="card panel narrow-panel"><div className="tabs"><button className={mode==='signup'?'active':''} onClick={()=>setMode('signup')}>Create account</button><button className={mode==='login'?'active':''} onClick={()=>setMode('login')}>Sign in</button></div><form className="form-grid" onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');const values=Object.fromEntries(new FormData(e.currentTarget));try{await api(mode,values);await refresh();setStatus('Account ready.');}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}>
       {mode==='signup'&&<label>Name<input name="name" autoComplete="name" required defaultValue={profile.name} maxLength={60}/></label>}<label>Email address<input name="email" type="email" autoComplete="email" required/></label><label>Password<input name="password" type="password" required autoComplete={mode==='login'?'current-password':'new-password'} minLength={mode==='signup'?10:1} maxLength={128}/></label><div className="full"><button className="primary" disabled={busy}>{mode==='signup'?'Create account':'Sign in'}</button></div>
     </form></div>:<div className="card panel"><strong>{d.account.email}</strong><div className="actions"><button className="secondary" onClick={async()=>{try{await api('logout');await refresh();go('dashboard');}catch(e){setError((e as Error).message);}}}>Sign out</button></div></div>}

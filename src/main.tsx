@@ -27,6 +27,31 @@ function App() {
   const sessionId=path.startsWith('session/')?path.slice(8):'';
   const refreshId=useRef(0);
   const pending=useRef('');
+  const drawer=useRef<HTMLElement>(null),workspace=useRef<HTMLDivElement>(null),menuButton=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{
+    if(!menu||!drawer.current||!workspace.current)return;
+    const sidebar=drawer.current,main=workspace.current,opener=menuButton.current;
+    const previous=document.body.style.overflow;
+    main.inert=true;document.body.style.overflow='hidden';
+    const items=Array.from(sidebar.querySelectorAll<HTMLElement>('button,a[href]'));
+    sidebar.querySelector<HTMLElement>('.close-menu')?.focus();
+    const resize=()=>{if(window.innerWidth>850)setMenu(false);};
+    const handle=(event:KeyboardEvent)=>{
+      if(event.key==='Escape'){event.preventDefault();setMenu(false);return;}
+      if(event.key!=='Tab'||!items.length)return;
+      const first=items[0],last=items[items.length-1];
+      if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+    };
+    window.addEventListener('keydown',handle,true);
+    window.addEventListener('resize',resize);
+    return()=>{
+      main.inert=false;document.body.style.overflow=previous;
+      window.removeEventListener('keydown',handle,true);window.removeEventListener('resize',resize);
+      opener?.focus({preventScroll:true});
+    };
+  },[menu]);
+  useEffect(()=>{document.title=(sessionId?'Question session':names[section]??'Dashboard')+' · AFCAT Command Center';},[section,sessionId]);
   async function refresh(){
     const request=++refreshId.current;
     try {
@@ -114,15 +139,15 @@ function App() {
   }
   return <div className="app">
   <a className="skip" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content')?.focus();}}>Skip to content</a>
-  {menu&&<button className="mobile-shade" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
-  <aside className={'sidebar '+(menu?'shown':'')} aria-label="Main navigation">
+  {menu&&<button className="mobile-shade" aria-label="Dismiss menu" tabIndex={-1} onClick={()=>setMenu(false)}/>}
+  <aside ref={drawer} id="workspace-navigation" className={'sidebar '+(menu?'shown':'')} aria-label="Main navigation">
     <button className="brand" onClick={()=>go('dashboard')}><span className="brand-icon"><Plane size={22}/></span><span><strong>AFCAT</strong><small>COMMAND CENTER</small></span></button>
     <button className="icon-button close-menu" aria-label="Close menu" onClick={()=>setMenu(false)}><X size={20}/></button>
     <nav>{groups.map(g=><div className="nav-group" key={g.label}><p>{g.label}</p>{g.items.map(([key,label,Icon])=><a key={key} className={section===key?'active':''} href={'#'+key} aria-current={section===key?'page':undefined} onClick={e=>{e.preventDefault();navigate(key);}}><Icon size={16} strokeWidth={1.85}/><span>{label}</span></a>)}</div>)}</nav>
     <div className="sidebar-foot"><span className="brand-mini"><Shield size={14}/></span><div>Independent AFCAT preparation</div></div>
   </aside>
-  <div className="workspace">
-    <header className="topbar"><div className="breadcrumb"><button className="icon-button open-menu" aria-label="Open navigation" aria-expanded={menu} onClick={()=>setMenu(!menu)}><Menu size={21}/></button><span>Workspace</span><i>/</i><strong>{sessionId?'Question session':names[section]??'Dashboard'}</strong></div>
+  <div className="workspace" ref={workspace}>
+    <header className="topbar"><div className="breadcrumb"><button ref={menuButton} aria-controls="workspace-navigation" className="icon-button open-menu" aria-label="Open navigation" aria-expanded={menu} onClick={()=>setMenu(!menu)}><Menu size={21}/></button><span>Workspace</span><i>/</i><strong>{sessionId?'Question session':names[section]??'Dashboard'}</strong></div>
     <div className="top-actions"><button className="icon-button" aria-label={dark?'Use light theme':'Use dark theme'} onClick={()=>setDark(!dark)}><Eclipse size={19}/></button><span className="top-divider"/><button className="avatar" aria-label="Open profile" onClick={()=>go('profile')}>{data?.profile.name.slice(0,1).toUpperCase()??'C'}</button></div></header>
     <main className="content" id="main-content" tabIndex={-1}>{data&&error&&<p className="error" role="alert">{error}</p>}{page()}</main>
     <footer className="footer"><span>AFCAT Command Center</span>{data&&<a href={data.research.notification}>Official examination notice</a>}</footer>

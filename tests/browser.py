@@ -1,6 +1,7 @@
 """Playwright checks against an already-running AFCAT Command Center."""
 import os
 import re
+from pathlib import Path
 from uuid import uuid4
 from playwright.sync_api import expect, sync_playwright
 
@@ -8,18 +9,40 @@ base = os.environ.get("AFCAT_TEST_URL", "http://127.0.0.1:5173")
 
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=os.environ.get("AFCAT_BROWSER"))
+    issues = []
+    axe_path = os.environ.get("AFCAT_AXE_PATH")
+    axe = Path(axe_path).read_text() if axe_path else None
+    scans = []
+
+    def accessibility(view, key):
+        if not axe:
+            return
+        if not view.evaluate("!!window.axe"):
+            view.evaluate(axe + "\nvoid 0")
+        results = view.evaluate("""async () => {
+          const tags = ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice'];
+          const audit = await axe.run(document, {runOnly:{type:'tag',values:tags}});
+          return audit.violations.map(r => ({id:r.id,impact:r.impact,n:r.nodes.length,
+            selector:r.nodes[0].target,issue:r.nodes[0].failureSummary}));
+        }""")
+        scans.append(key)
+        if results:
+            issues.append((key, results))
+
     page = browser.new_page(viewport={"width": 1440, "height": 1000})
     page.set_default_timeout(10_000)
     errors = []
     page.on("pageerror", lambda err: errors.append(str(err)))
-    expect(page.get_by_role("heading", name="Welcome back, Cadet.")).to_have_count(0)
+    expect(page.get_by_role("heading", name="Welcome, Cadet.")).to_have_count(0)
     assert page.goto(base).status == 200
-    expect(page.get_by_role("heading", name="Welcome back, Cadet.")).to_be_visible()
+    expect(page.get_by_role("heading", name="Welcome, Cadet.")).to_be_visible()
     screenshot = os.environ.get("AFCAT_SCREENSHOT")
     if screenshot:
         page.screenshot(path=screenshot, full_page=True)
 
+    accessibility(page, "dashboard")
     page.get_by_role("link", name="Profile", exact=True).click()
+    accessibility(page, "profile")
     page.get_by_label("Name", exact=True).fill("Asha")
     page.get_by_label("Email address").fill(f"asha-{uuid4().hex}@example.test")
     page.get_by_label("Password", exact=True).fill("browser test passphrase")
@@ -28,12 +51,14 @@ with sync_playwright() as playwright:
     page.get_by_role("link", name="My Curriculum").click()
     expect(page.get_by_role("heading", name="Today’s schedule")).to_be_visible()
     expect(page.get_by_text("180 minutes · General Awareness only")).to_be_visible()
+    accessibility(page, "curriculum")
     page.get_by_role("button", name="Study guide", exact=True).first.click()
     expect(page.get_by_role("heading", name="Indian Polity", exact=True)).to_be_visible()
     page.get_by_text("Show worked solution", exact=True).click()
     expect(page.get_by_text("The words “directly", exact=False)).to_be_visible()
     page.get_by_text("Check your answer", exact=True).click()
     expect(page.get_by_text("Part III, which sets out Fundamental Rights.")).to_be_visible()
+    accessibility(page, "guide")
     page.get_by_role("button", name="Mark study complete").click()
     expect(page.get_by_role("button", name="Study complete · Undo")).to_be_visible()
     page.reload()
@@ -46,6 +71,7 @@ with sync_playwright() as playwright:
     page.get_by_role("link", name="Current Affairs", exact=True).click()
     page.get_by_label("Find a note").fill("Samvidhan")
     expect(page.get_by_role("status")).to_have_text("1 of 20 notes")
+    accessibility(page, "affairs")
     page.get_by_role("button", name="Practise recall").click()
     page.get_by_text("Which Constituent Assembly milestone", exact=False).click()
     expect(page.get_by_text("India observed Constitution Day", exact=False)).to_be_visible()
@@ -57,6 +83,7 @@ with sync_playwright() as playwright:
     expect(page.get_by_text("0 due · 20 new · 0 reviewed today")).to_be_visible()
     page.get_by_role("button", name="Reveal answer").click()
     expect(page.get_by_text("375/1000 reduces", exact=False)).to_be_visible()
+    accessibility(page, "cards")
     page.get_by_role("button", name="Remembered").click()
     expect(page.get_by_text("Saved · Next review", exact=False)).to_be_visible()
     expect(page.get_by_text("0 due · 19 new · 1 reviewed today")).to_be_visible()
@@ -77,6 +104,7 @@ with sync_playwright() as playwright:
     page.get_by_label("Question count").fill("20")
     expect(page.get_by_role("status")).to_contain_text(re.compile(r"\d+ eligible questions"))
     expect(page.get_by_label("Practice pattern", exact=False)).to_be_visible()
+    accessibility(page, "practice")
     page.get_by_role("button", name="Start session").click()
     expect(page.get_by_role("heading", name="Indian Polity")).to_be_visible()
     expect(page.get_by_role("button", name=re.compile(r"Question 20, Unvisited"))).to_be_visible()
@@ -96,6 +124,7 @@ with sync_playwright() as playwright:
     expect(page.get_by_role("heading", name="Published study guidance")).to_be_visible()
     expect(page.get_by_text("Your answer", exact=True)).to_be_visible()
     expect(page.get_by_text("Published key", exact=True)).to_be_visible()
+    accessibility(page, "mentor")
     page.get_by_label("Tutor request").select_option("next")
     page.get_by_role("button", name="Ask mentor").click()
     expect(page.get_by_text(re.compile(r"of 1 correct in completed Indian Polity"))).to_be_visible()
@@ -125,15 +154,18 @@ with sync_playwright() as playwright:
     expect(page.get_by_text(re.compile(r"AFCAT 02/2019")).first).to_be_visible()
     assert page.get_by_text(re.compile(r"AFCAT 01/2019")).count() == 0
 
+    accessibility(page, "papers")
     page.get_by_role("link", name="Full Mock Tests").click()
     restores = []
     page.on("request", lambda req: restores.append(req) if req.url.endswith("/api/session") else None)
     page.get_by_role("button", name=re.compile("^Varied mix")).click()
+    accessibility(page, "mocks")
     page.get_by_role("button", name="Start full mock").click()
     expect(page.get_by_text("QUESTION 1 OF 100", exact=False)).to_be_visible()
     expect(page.get_by_role("heading", name="Explanation")).to_have_count(0)
     # Losing the first save must leave an actionable retry. The initial session
     # should never be re-fetched over the newly confirmed response.
+    accessibility(page, "player")
     page.route("**/api/answer", lambda route: route.abort(), times=1)
     page.locator(".option").nth(2).click()
     expect(page.get_by_role("button", name="Retry save")).to_be_visible()
@@ -179,6 +211,7 @@ with sync_playwright() as playwright:
     assert not re.search(r"\d+\.\d+ s", page.locator(".result-breakdown").inner_text())
     next_step = page.get_by_role("button", name=re.compile(r"^Review question [0-9]+$"))
     number = next_step.inner_text().split()[-1]
+    accessibility(page, "results")
     next_step.click()
     expect(page.get_by_text(f"QUESTION {number} OF 100 ·", exact=False)).to_be_visible()
     page.get_by_role("button", name="Marked · 1", exact=True).click()
@@ -221,6 +254,7 @@ with sync_playwright() as playwright:
     notebook.locator("summary").first.click()
     notebook.get_by_label("Reason", exact=True).first.select_option("Time pressure")
     notebook.get_by_label("My note").first.fill("Check the wording on the second pass.")
+    accessibility(page, "notebook")
     notebook.get_by_role("button", name="Save note").first.click()
     expect(notebook.get_by_text("Note saved.")).to_be_visible()
     notebook.get_by_label("Filter by reason").select_option("Time pressure")
@@ -231,6 +265,7 @@ with sync_playwright() as playwright:
     expect(page.get_by_role("heading", name="Last seven days")).to_be_visible()
     expect(page.locator(".study-week .day-column")).to_have_count(7)
     expect(page.locator(".chart-col")).to_have_count(1)
+    accessibility(page, "analytics")
     page.get_by_role("button", name="All sessions", exact=True).click()
     expect(page.locator(".chart-col")).to_have_count(4)
     # The intentionally wrong bookmarked item was a single-question attempt.
@@ -261,7 +296,12 @@ with sync_playwright() as playwright:
 
     mobile = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     mobile.goto(base)
-    expect(mobile.get_by_role("heading", name="Welcome back, Cadet.")).to_be_visible()
+    expect(mobile.get_by_role("heading", name="Welcome, Cadet.")).to_be_visible()
+    mobile.get_by_role("button", name="Open navigation").click()
+    expect(mobile.get_by_role("button", name="Close menu")).to_be_focused()
+    accessibility(mobile, "mobile navigation")
+    mobile.keyboard.press("Escape")
+    expect(mobile.get_by_role("button", name="Open navigation")).to_be_focused()
     mobile.get_by_role("button", name="Open navigation").click()
     mobile.get_by_role("link", name="Practice MCQs").click()
     expect(mobile.get_by_role("heading", name="Practice MCQs")).to_be_visible()
@@ -273,12 +313,14 @@ with sync_playwright() as playwright:
     mobile.get_by_text("Show worked solution").click()
     expect(mobile.get_by_text("The arrow returns", exact=False)).to_be_visible()
     assert mobile.evaluate("document.documentElement.scrollWidth === innerWidth")
+    accessibility(mobile, "mobile guide")
     mobile.get_by_role("button", name="Practise Figure Series").click()
     expect(mobile.get_by_label("Subject", exact=True)).to_have_value("rea")
     expect(mobile.get_by_label("Topic", exact=True)).to_have_value("Figure Series")
     mobile.goto(base + "/#revision")
     mobile.get_by_label("Card collection").select_option("news")
     mobile.get_by_role("button", name="Reveal answer").click()
+    accessibility(mobile, "mobile revision")
     mobile.get_by_role("button", name="Try again tomorrow").click()
     expect(mobile.get_by_text("0 due · 19 new · 1 reviewed today")).to_be_visible()
     assert mobile.evaluate("document.documentElement.scrollWidth === innerWidth")
@@ -287,5 +329,9 @@ with sync_playwright() as playwright:
     mobile.get_by_label("View subject").select_option("rea")
     expect(mobile.locator(".topic-progress")).to_have_count(12)
     assert mobile.evaluate("document.documentElement.scrollWidth === innerWidth")
+    accessibility(mobile, "mobile analytics")
     browser.close()
+    if scans:
+        print(f"Scanned {len(scans)} views with axe-core.")
+        assert not issues, issues
     print("Desktop and mobile workflows passed.")

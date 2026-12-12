@@ -7,7 +7,7 @@ export function Section({title,desc,children}:{title:string;desc?:string;childre
   return <section><header className="section-head"><div><h1>{title}</h1>{desc&&<p>{desc}</p>}</div>{children}</header></section>;
 }
 export function Empty({title,text,children}:{title:string;text:string;children?:ReactNode}) {
-  return <div className="empty"><Layers size={24}/><h3>{title}</h3><p>{text}</p>{children}</div>;
+  return <div className="empty"><Layers size={24}/><h2>{title}</h2><p>{text}</p>{children}</div>;
 }
 export function Stats({stats}:{stats:Count}) {
   const attempted=stats.correct+stats.incorrect;
@@ -24,7 +24,8 @@ export function Dashboard({data:d,go,practice,open}:{data:Dash;go:(route:string)
   const syllabus=d.syllabusTotal;
   const percent=attempts?Math.round(d.totals.correct/attempts*100):null;
   return <>
-    <div className="welcome"><div><p className="eyebrow">YOUR PREPARATION OVERVIEW</p><h1>Welcome back, {d.profile.name}.</h1><p>Build the knowledge and confidence to take on AFCAT.</p></div><div className="cycle"><span/> {d.blueprint.label}</div></div>
+    <div className="welcome"><div><p className="eyebrow">YOUR PREPARATION OVERVIEW</p><h1>{d.account?'Welcome back':'Welcome'}, {d.profile.name}.</h1>
+      <p>{d.account?'Build the knowledge and confidence to take on AFCAT.':<>Start as a guest or <a href="#profile">create an account and personalise your plan</a>.</>}</p></div><div className="cycle"><span/> {d.blueprint.label}</div></div>
     <div className="hero">
       <div className="hero-content"><div className="hero-tag"><Target size={15}/> TARGET EXAM</div><h2>Prepare with Precision.<br/>Aim Higher.</h2><p>{d.blueprint.label} <i/> {fmtDate(d.blueprint.date)}</p><button className="primary hero-button" onClick={()=>resume?open(resume):go('practice')}>{resume?'Resume session':'Start practice'}</button></div>
       <div className="countdown"><Clock3 size={17}/><div><strong>{d.days}</strong><span>DAYS TO EXAM</span></div></div>
