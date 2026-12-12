@@ -19,8 +19,10 @@ Copy `.env.example` to `.env` to change settings. When `AFCAT_ADMIN_PASSWORD` is
 
 ## Getting around
 
-The dashboard opens on today’s five study blocks. Selecting a task opens its lesson or activity. Use its checkbox to record completion or undo it. The time left in this plan is the sum of the unfinished blocks. Active study time comes from question sessions. Use **Resume session** for an unfinished attempt.
+**Today** opens the illustrated dashboard with your exam countdown and five study blocks. Selecting a task opens its lesson or activity. Use its checkbox to record completion or undo it. The time left in this plan is the sum of the unfinished blocks. Active study time comes from question sessions. Use **Resume session** for an unfinished attempt.
 
+- **Study** opens the curriculum, current affairs, defence GK and mentor. **Practice** includes mocks, past papers, challenges and custom sets. **Review** brings together revision, mistakes and bookmarks. Use **Progress** for analytics. On a phone, open the menu beside the logo.
+- Select the initial in the top bar to open **Profile**. The sun and moon controls switch themes. See the [artwork inventory and prompts](artwork/print-design.md) for the day and night illustrations.
 - **Search** with Ctrl+K or Command+K outside a question session. Find a page, topic or subtopic. The up and down keys select a result, Enter opens it and Escape closes search.
 - **My Curriculum** shows the daily schedule and the week ahead. **Browse syllabus** jumps to the subject list. A lesson’s **View syllabus** link returns to its subject.
 - **Practice MCQs** shows the entire available bank by subject. **2027 Exam-Style** excludes supporting and drill-only items. The session count reflects all current filters. Select a quick size or enter any whole number from 1 to 100.

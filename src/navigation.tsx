@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
   BarChart3, BookMarked, BookOpen, Bookmark, CalendarCheck2, ClipboardList, Clock3, FileText,
-  GraduationCap, LayoutDashboard, Menu, MessageCircle, Moon, Newspaper, PanelLeft,
+  GraduationCap, LayoutDashboard, Menu, MessageCircle, Moon, Newspaper,
   RefreshCcw, Search, Settings2, Shield, Sun, Target, UserRound, X, type LucideIcon
 } from 'lucide-react';
 import { Wings } from './aviation';
 import { guidePath, ids, subjectShort, type Dash } from './types';
 
 type Item=[string,string,LucideIcon];
+const home:Item=['dashboard','Today',LayoutDashboard];
+const progress:Item=['analytics','Progress',BarChart3];
 const groups:{label:string;items:Item[]}[]=[
-  {label:'',items:[
-    ['dashboard','Dashboard',LayoutDashboard],
+  {label:'Study',items:[
     ['curriculum','My Curriculum',BookOpen],
-    ['analytics','Analytics',BarChart3]
+    ['affairs','Current Affairs',Newspaper],
+    ['defence','Defence GK',Shield],
+    ['mentor','AI Mentor',MessageCircle]
   ]},
   {label:'Practice',items:[
     ['practice','Practice MCQs',ClipboardList],
@@ -21,62 +24,119 @@ const groups:{label:string;items:Item[]}[]=[
     ['examstyle','2027 Exam-Style',Target],
     ['challenge','Daily Challenge',CalendarCheck2]
   ]},
-  {label:'Study resources',items:[
-    ['affairs','Current Affairs',Newspaper],
-    ['defence','Defence GK',Shield],
-    ['mentor','AI Mentor',MessageCircle]
-  ]},
   {label:'Review',items:[
     ['revision','Revision Center',RefreshCcw],
     ['mistakes','Mistake Notebook',BookMarked],
     ['bookmarks','Bookmarks',Bookmark]
   ]}
 ];
-const personal:Item[]=[['profile','Profile',UserRound],['admin','Admin Panel',Settings2]];
-const routes=groups.flatMap(g=>g.items).concat(personal);
+const profile:Item=['profile','Profile',UserRound],admin:Item=['admin','Admin Panel',Settings2];
+const routes=[home,...groups.flatMap(g=>g.items),progress,profile,admin];
 export const names:Record<string,string>=Object.fromEntries(routes.map(([id,name])=>[id,name]));
-type NavProps={data:Dash|null;section:string;navigate:(key:string)=>void;collapsed:boolean};
+type NavProps={data:Dash|null;section:string;navigate:(key:string)=>void};
 const isEditor=(data:Dash|null)=>data?.account?.role==='admin';
 
-export function Navigation({drawer,menu,close,navigate,section,data,collapsed}:NavProps & {
+function Brand({navigate}:Pick<NavProps,'navigate'>){
+  return <a className="brand" href="#/dashboard" aria-label="AFCAT Command Center home"
+    onClick={e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();navigate('dashboard');}}>
+    <Wings/><span><strong>AFCAT</strong> <small>Command Center</small></span>
+  </a>;
+}
+
+function navLink({section,navigate,data}:NavProps,[key,title,Icon]:Item){
+  const due=key==='revision'&&data?data.due+data.cards.progress.filter(c=>c.due<=data.cards.today).length:0;
+  return <a key={key} href={'#/'+key} aria-current={section===key?'page':undefined}
+    onClick={e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();navigate(key);}}>
+    <Icon aria-hidden size={19}/><span>{title}</span>
+    {due>0&&<small className="nav-count">{due} due</small>}
+  </a>;
+}
+
+export function Navigation({drawer,menu,close,...props}:NavProps & {
   drawer:RefObject<HTMLElement>;menu:boolean;close:()=>void
 }){
-  const due=(data?.due??0)+(data?.cards.progress.filter(c=>c.due<=data.cards.today).length??0);
-  function link([key,title,Icon]:Item){
-    return <a key={key} className={section===key?'active':''} href={'#/'+key}
-      aria-current={section===key?'page':undefined} aria-label={title} title={collapsed?title:undefined}
-      onClick={e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();navigate(key);}}>
-      <Icon aria-hidden size={19}/><span>{title}</span>
-      {key==='revision'&&due>0&&<small className="nav-count" title={due+' due'}>{due}</small>}
-    </a>;
-  }
   return <>
     {menu&&<button className="mobile-shade" aria-label="Dismiss menu" tabIndex={-1} onClick={close}/>}
     <aside ref={drawer} id="workspace-navigation" className={'sidebar '+(menu?'shown':'')} aria-label="Main navigation">
       <div className="brand-line">
-        <button className="brand" title="AFCAT Command Center home" onClick={()=>navigate('dashboard')}>
-          <Wings/><span><strong>AFCAT</strong> <small>Command Center</small></span>
-        </button>
-        <button className="icon-button close-menu" aria-label="Close menu" onClick={close}><X size={20}/></button>
+        <Brand navigate={props.navigate}/>
+        <button className="icon-button close-menu" aria-label="Close menu" onClick={close}><X size={22}/></button>
       </div>
       <nav aria-label="Study tools">
+        {navLink(props,home)}
         {groups.map(g=><div className="nav-group" key={g.label}>
-          {g.label&&<p>{g.label}</p>}
-          {g.items.map(link)}
+          <p>{g.label}</p>
+          {g.items.map(item=>navLink(props,item))}
         </div>)}
-        <div className="nav-account">{personal.filter(([key])=>key!=='admin'||isEditor(data)||section==='admin').map(link)}</div>
+        {navLink(props,progress)}
+        {navLink(props,profile)}
+        {isEditor(props.data)&&navLink(props,admin)}
       </nav>
     </aside>
   </>;
 }
 
+function Sections(props:NavProps){
+  const [group,setGroup]=useState('');
+  const nav=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    if(!group)return;
+    const close=()=>setGroup('');
+    const outside=(e:Event)=>{if(!nav.current?.contains(e.target as Node))close();};
+    const resize=()=>{if(window.innerWidth<=850)close();};
+    document.addEventListener('pointerdown',outside);
+    document.addEventListener('focusin',outside);
+    window.addEventListener('hashchange',close);
+    window.addEventListener('resize',resize);
+    return ()=>{
+      document.removeEventListener('pointerdown',outside);
+      document.removeEventListener('focusin',outside);
+      window.removeEventListener('hashchange',close);
+      window.removeEventListener('resize',resize);
+    };
+  },[group]);
+  const links={...props,navigate:(id:string)=>{setGroup('');props.navigate(id);}};
+  return <nav className="sections" ref={nav} aria-label="Main navigation">
+    {navLink(links,home)}
+    {groups.map(({label,items})=>{
+      const expanded=group===label;
+      const selected=items.some(([path])=>props.section===path)||(props.section==='session'&&label==='Practice');
+      const id='links-'+label;
+      return <div className="section-nav" key={label}
+        onBlur={e=>{if(expanded&&e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))setGroup('');}}
+        onKeyDown={e=>{
+          if(e.key==='Escape'&&expanded){
+            e.preventDefault();setGroup('');e.currentTarget.querySelector('button')?.focus();
+          }
+          if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+          e.preventDefault();
+          const menu=e.currentTarget;
+          setGroup(label);
+          requestAnimationFrame(()=>{
+            const entries=Array.from(menu.querySelectorAll('a'));
+            const i=entries.findIndex(a=>a===document.activeElement);
+            const next=e.key==='ArrowDown'?i+1:i<=0?entries.length-1:i-1;
+            entries[next%entries.length]?.focus();
+          });
+        }}>
+        <button aria-expanded={expanded} aria-controls={id} className={selected?'selected':''}
+          onClick={()=>setGroup(expanded?'':label)}>{label}</button>
+        <div id={id} className="nav-popover" hidden={!expanded}>
+          {items.map(item=>navLink(links,item))}
+        </div>
+      </div>;
+    })}
+    {navLink(links,progress)}
+  </nav>;
+}
+
 type Choice={title:string;detail:string;path:string;keywords:string;Icon:LucideIcon};
 const norm=(value:string)=>value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 function searchIndex(data:Dash|null):Choice[]{
-  const categories:Record<string,string>={practice:'test quiz mcq solve',papers:'pyq historical past years',
+  const categories:Record<string,string>={dashboard:'dashboard home today',analytics:'analytics performance results scores history',practice:'test quiz mcq solve',papers:'pyq historical past years',
     revision:'flashcard flashcards recall spaced',mocks:'exam 100 mock tests',mistakes:'incorrect errors notes',
     profile:'login register sign up sign in account preferences',curriculum:'plan schedule syllabus diagnostic lessons',
-    analytics:'performance results scores history',affairs:'news current affairs',mentor:'explanation ai tutor'};
+    affairs:'news current affairs',mentor:'explanation ai tutor'};
   const pages=routes.filter(([key])=>key!=='admin'||isEditor(data)).map(([path,title,Icon])=>({
     path,title,detail:'Page',keywords:categories[path]??'',Icon
   }));
@@ -122,8 +182,10 @@ function Finder({data,navigate,disabled}:{data:Dash|null;navigate:NavProps['navi
     if(dialog.current?.open)document.getElementById('find-'+active)?.scrollIntoView({block:'nearest'});
   },[active,term]);
   return <>
-    <button className="search-open" title="Search topics and pages" aria-keyshortcuts="Control+k Meta+k" onClick={show}>
-      <Search size={17}/><span>Search topics and pages</span> <kbd aria-hidden="true">{/Mac|iPhone|iPad/.test(navigator.platform)?'⌘ K':'Ctrl K'}</kbd>
+    <button className="icon-button search-open" aria-label="Search topics and pages"
+      title={'Search topics and pages ('+(/Mac|iPhone|iPad/.test(navigator.platform)?'⌘ K':'Ctrl K')+')'}
+      aria-keyshortcuts="Control+k Meta+k" onClick={show}>
+      <Search size={24} aria-hidden/>
     </button>
     <dialog className="finder" aria-label="Search topics and pages" ref={dialog}
       onClick={e=>{if(e.target===dialog.current)close();}}>
@@ -156,30 +218,31 @@ function Finder({data,navigate,disabled}:{data:Dash|null;navigate:NavProps['navi
   </>;
 }
 
-export function Topbar({menuButton,openMenu,menu,dark,onTheme,collapse,collapsed,data,navigate,section}:NavProps&{
-  menuButton:RefObject<HTMLButtonElement>;openMenu:()=>void;menu:boolean;dark:boolean;onTheme:()=>void;collapse:()=>void
+export function Topbar({menuButton,openMenu,menu,dark,onTheme,...props}:NavProps&{
+  menuButton:RefObject<HTMLButtonElement>;openMenu:()=>void;menu:boolean;dark:boolean;onTheme:()=>void
 }){
+  const {data,navigate,section}=props;
+  const name=data?.profile.name||'Cadet';
   const guest=!data?.account||data.account.guest;
-  const name=data?.profile.name??'Cadet';
-  const active=section==='session';
   return <header className="topbar">
     <div className="toolbar">
       <div className="location">
         <button ref={menuButton} aria-controls="workspace-navigation" className="icon-button open-menu"
-          aria-label="Open navigation" aria-expanded={menu} onClick={openMenu}><Menu size={22}/></button>
-        <button className="icon-button rail-toggle" aria-label={collapsed?'Expand navigation':'Collapse navigation'}
-          aria-expanded={!collapsed} aria-controls="workspace-navigation" onClick={collapse}><PanelLeft size={19}/></button>
-        <span className="top-divider rail-toggle"/>
-        <strong>{active?'Question session':names[section]??'Dashboard'}</strong>
+          aria-label="Open navigation" aria-expanded={menu} onClick={openMenu}><Menu size={24}/></button>
+        <Brand navigate={navigate}/>
       </div>
+      <Sections {...props}/>
       <div className="top-actions">
-        {!active&&<Finder navigate={navigate} data={data} disabled={menu}/>}
-        <button className="icon-button" aria-label={dark?'Use light theme':'Use dark theme'} onClick={onTheme}>{dark?<Sun size={20}/>:<Moon size={19}/>}</button>
-        <span className="top-divider"/>
-        <button className="profile-link" title="Open profile" onClick={()=>navigate('profile')}>
-          <span className="avatar" aria-hidden="true">{name.slice(0,1).toUpperCase()}</span>
-          <span className="sr-only">Open profile for </span><span className="profile-name"><span>{name} </span><small>{guest?'Guest profile':isEditor(data)?'Editor':'Student'}</small></span>
+        {isEditor(data)&&<a href="#/admin" aria-label="Admin Panel" title="Admin Panel" className="icon-button admin-link"
+          aria-current={section==='admin'?'page':undefined}><Settings2 size={22}/></a>}
+        {section!=='session'&&<Finder navigate={navigate} data={data} disabled={menu}/>}
+        <button className="icon-button" aria-label={dark?'Use light theme':'Use dark theme'} onClick={onTheme}>
+          {dark?<Sun size={24}/>:<Moon size={24} fill="currentColor"/>}
         </button>
+        <a className="profile-link" href="#/profile" title={guest?'Guest profile · Sign in or register':name+' · Profile'}
+          aria-label="Profile" aria-current={section==='profile'?'page':undefined}>
+          <span className="avatar" aria-hidden="true">{Array.from(name)[0].toUpperCase()}</span>
+        </a>
       </div>
     </div>
   </header>;

@@ -168,7 +168,7 @@ export function Player({pending,data,session,onSession,exit,onMentor,practice}:{
   useEffect(()=>{setHint(false);setReport(false);setReportMessage('');setSent(false);},[position]);
   useEffect(()=>{
     function key(e:KeyboardEvent){
-      if(document.querySelector('.sidebar.shown') || blocked || confirm || e.altKey || e.ctrlKey || e.metaKey || (e.target as HTMLElement)?.closest('input,textarea,select,[contenteditable]'))return;
+      if(document.querySelector('.sidebar.shown,.nav-popover:not([hidden]),dialog[open]') || blocked || confirm || e.altKey || e.ctrlKey || e.metaKey || (e.target as HTMLElement)?.closest('input,textarea,select,[contenteditable]'))return;
       if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(sequence[cursor+(e.key==='ArrowRight'?1:-1)]);}
       if(/^[1-4]$/.test(e.key)&&session.finished===null&&!q.locked){e.preventDefault();void act('select',Number(e.key)-1);}
     }

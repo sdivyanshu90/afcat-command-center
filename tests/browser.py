@@ -33,21 +33,74 @@ with sync_playwright() as playwright:
     page.set_default_timeout(10_000)
     errors = []
     page.on("pageerror", lambda err: errors.append(str(err)))
-    expect(page.get_by_role("heading", name="Welcome, Cadet.")).to_have_count(0)
+    art_requests = []
+    page.on("request", lambda req: art_requests.append(req.url) if "/summit" in req.url and req.resource_type == "image" else None)
+    expect(page.get_by_role("heading", name="Today’s plan")).to_have_count(0)
     assert page.goto(base).status == 200
-    expect(page.get_by_role("heading", name="Welcome, Cadet.")).to_be_visible()
+    expect(page.get_by_role("heading", name="Today’s plan")).to_be_visible()
     screenshot = os.environ.get("AFCAT_SCREENSHOT")
     if screenshot:
         page.screenshot(path=screenshot, full_page=True)
 
+    def check_art(view, name):
+        actual = view.locator(".panorama").evaluate("e => getComputedStyle(e).backgroundImage")
+        assert re.search(r"/" + name + r"(?:-[a-zA-Z0-9_-]{8})?\.webp", actual), actual
+        assert view.locator(".panorama").evaluate("""async e => {
+          const image = new Image();
+          image.src = getComputedStyle(e).backgroundImage.split('"')[1];
+          await image.decode();
+          return image.naturalWidth > 0;
+        }""")
+
+    check_art(page, "summit")
+    # The initial dashboard should fetch only one of the four large backgrounds.
+    assert len(set(art_requests)) == 1, art_requests
+    expect(page.locator(".course")).to_have_count(4)
+    expect(page.get_by_role("button", name="Start practice", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Full mock", exact=True)).to_be_visible()
     accessibility(page, "dashboard")
-    # Navigation preferences and keyboard search work before registration.
-    page.get_by_role("button", name="Collapse navigation").click()
+    page.get_by_role("button", name="Use dark theme").click()
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    check_art(page, "summit-night")
+    accessibility(page, "dark dashboard")
     page.reload()
-    expect(page.get_by_role("button", name="Expand navigation")).to_be_visible()
-    accessibility(page, "compact navigation")
-    page.get_by_role("button", name="Expand navigation").click()
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    page.get_by_role("button", name="Use light theme").click()
+    expect(page.locator("html")).to_have_attribute("data-theme", "light")
+    page.get_by_role("button", name=re.compile(r"^English .*questions", re.I)).click()
+    expect(page.get_by_label("Subject", exact=True)).to_have_value("en")
+    page.get_by_role("link", name="Today", exact=True).click()
+    expect(page.get_by_role("heading", name="Today’s plan")).to_be_visible()
+    def navigate(label):
+        links = {
+            "Study": ["My Curriculum", "Current Affairs", "Defence GK", "AI Mentor"],
+            "Practice": ["Practice MCQs", "Full Mock Tests", "Previous-Year Papers", "2027 Exam-Style", "Daily Challenge"],
+            "Review": ["Revision Center", "Mistake Notebook", "Bookmarks"],
+        }
+        nav = page.get_by_role("navigation", name="Main navigation")
+        group = next(k for k in links if label in links[k])
+        nav.get_by_role("button", name=group, exact=True).click()
+        nav.get_by_role("link", name=re.compile("^" + re.escape(label))).click()
+
+    # Disclosure controls work with a keyboard, including while signed out.
+    nav = page.get_by_role("navigation", name="Main navigation")
+    expect(nav.get_by_role("link", name="Today")).to_have_attribute("aria-current", "page")
+    study = nav.get_by_role("button", name="Study", exact=True)
+    study.focus()
+    page.keyboard.press("ArrowDown")
+    expect(nav.get_by_role("link", name="My Curriculum")).to_be_focused()
+    page.keyboard.press("ArrowUp")
+    expect(nav.get_by_role("link", name="AI Mentor")).to_be_focused()
+    accessibility(page, "study menu")
+    page.keyboard.press("Escape")
+    expect(study).to_be_focused()
+    expect(study).to_have_attribute("aria-expanded", "false")
+    study.click()
+    page.locator("main h1").click()
+    expect(study).to_have_attribute("aria-expanded", "false")
+    study.click()
     page.keyboard.press("Control+k")
+    expect(study).to_have_attribute("aria-expanded", "false")
     search = page.get_by_role("combobox", name="Search lessons and pages")
     expect(search).to_be_focused()
     page.keyboard.press("ArrowDown")
@@ -62,7 +115,7 @@ with sync_playwright() as playwright:
     page.get_by_role("link", name="View syllabus").click()
     expect(page.get_by_role("heading", name="Syllabus map")).to_be_in_viewport()
     expect(page.get_by_role("button", name="General Awareness", exact=True)).to_have_attribute("aria-pressed", "true")
-    page.get_by_role("link", name="Dashboard", exact=True).click()
+    page.get_by_role("link", name="Today", exact=True).click()
     page.get_by_role("button", name="Search topics and pages").click()
     page.keyboard.press("Escape")
     expect(page.get_by_role("button", name="Search topics and pages")).to_be_focused()
@@ -80,11 +133,11 @@ with sync_playwright() as playwright:
     page.get_by_role("button", name="Create account", exact=True).last.click()
     expect(page.get_by_text("AFCAT 01/2027", exact=True)).to_be_attached()
     expect(page.get_by_role("button", name="Sign out")).to_be_visible()
-    page.get_by_role("link", name="Dashboard", exact=True).click()
+    page.get_by_role("link", name="Today", exact=True).click()
     expect(task).to_be_checked()
     task.uncheck()
     expect(page.get_by_text("180 min left", exact=True)).to_be_visible()
-    page.get_by_role("link", name="My Curriculum").click()
+    navigate("My Curriculum")
     expect(page.get_by_role("heading", name="Today’s schedule")).to_be_visible()
     expect(page.get_by_text("180 minutes · General Awareness only")).to_be_visible()
     accessibility(page, "curriculum")
@@ -97,7 +150,7 @@ with sync_playwright() as playwright:
         assert next_topic != "Indian Polity"
         page.get_by_role("button", name="Configure this drill").click()
         expect(page.get_by_label("Topic", exact=True)).to_have_value(next_topic)
-        page.get_by_role("link", name="My Curriculum").click()
+        navigate("My Curriculum")
     page.get_by_role("button", name="Study guide", exact=True).first.click()
     expect(page.get_by_role("heading", name="Indian Polity", exact=True)).to_be_visible()
     page.get_by_text("Show worked solution", exact=True).click()
@@ -114,7 +167,7 @@ with sync_playwright() as playwright:
     expect(page.get_by_label("Difficulty", exact=True)).to_have_value("Easy")
     page.get_by_text("Study guide · Indian Polity").click()
     expect(page.get_by_text("Show worked solution")).to_be_visible()
-    page.get_by_role("link", name="Current Affairs", exact=True).click()
+    navigate("Current Affairs")
     page.get_by_label("Find a note").fill("Samvidhan")
     expect(page.get_by_role("status")).to_have_text("1 of 20 notes")
     accessibility(page, "affairs")
@@ -123,7 +176,7 @@ with sync_playwright() as playwright:
     expect(page.get_by_text("India observed Constitution Day", exact=False)).to_be_visible()
     page.get_by_role("button", name="Clear filters").click()
     expect(page.get_by_role("status")).to_have_text("20 of 20 notes")
-    page.get_by_role("link", name="Revision Center").click()
+    navigate("Revision Center")
     expect(page.get_by_text("0 due · 77 new · 0 reviewed today")).to_be_visible()
     page.get_by_label("Card collection").select_option("num")
     expect(page.get_by_text("0 due · 20 new · 0 reviewed today")).to_be_visible()
@@ -139,12 +192,12 @@ with sync_playwright() as playwright:
     page.get_by_role("button", name="Reveal answer").click()
     expect(page.get_by_text("375/1000 reduces", exact=False)).to_be_visible()
     expect(page.get_by_role("button", name="Remembered")).to_have_count(0)
-    page.get_by_role("link", name="My Curriculum", exact=True).click()
+    navigate("My Curriculum")
     page.locator(".lesson-row").last.get_by_role("button", name="Open").click()
     expect(page.get_by_label("Card collection")).to_have_value("ga")
     expect(page.get_by_text("0 due · 33 new · 0 reviewed today")).to_be_visible()
 
-    page.get_by_role("link", name="Practice MCQs").click()
+    navigate("Practice MCQs")
     page.get_by_label("Subject", exact=True).select_option("ga")
     page.get_by_label("Topic", exact=True).select_option("Indian Polity")
     page.get_by_label("Question count").fill("20")
@@ -178,7 +231,7 @@ with sync_playwright() as playwright:
     expect(page.get_by_label("Topic", exact=True)).to_have_value("Indian Polity")
     expect(page.get_by_label("Question count")).to_have_value("5")
 
-    page.get_by_role("link", name="Practice MCQs").click()
+    navigate("Practice MCQs")
     page.get_by_label("Subject", exact=True).select_option("num")
     page.get_by_label("Topic", exact=True).select_option("Time and Work")
     pattern_select = page.get_by_label("Practice pattern", exact=True)
@@ -194,7 +247,7 @@ with sync_playwright() as playwright:
     expect(page.get_by_label("Practice pattern", exact=True)).to_have_value(family)
     expect(page.get_by_label("Question history", exact=False)).to_have_value("new")
 
-    page.get_by_role("link", name="Previous-Year Papers").click()
+    navigate("Previous-Year Papers")
     page.get_by_label("Year", exact=True).select_option("2019")
     page.get_by_label("Cycle", exact=True).select_option("02")
     expect(page.get_by_text(re.compile(r"AFCAT 02/2019")).first).to_be_visible()
@@ -206,7 +259,7 @@ with sync_playwright() as playwright:
     expect(page.get_by_label("Year", exact=True)).to_have_value("2019")
     expect(page.get_by_label("Cycle", exact=True)).to_have_value("02")
     accessibility(page, "papers")
-    page.get_by_role("link", name="Full Mock Tests").click()
+    navigate("Full Mock Tests")
     restores = []
     page.on("request", lambda req: restores.append(req) if req.url.endswith("/api/session") else None)
     page.get_by_role("button", name=re.compile("^Varied mix")).click()
@@ -225,7 +278,7 @@ with sync_playwright() as playwright:
     page.once("dialog", lambda dialog: dialog.dismiss())
     page.get_by_role("button", name="Leave with last saved answers").click()
     page.keyboard.press("ArrowRight")
-    page.get_by_role("link", name="Analytics", exact=True).click()
+    page.get_by_role("link", name="Progress", exact=True).click()
     expect(page.get_by_role("button", name="Retry save")).to_be_visible()
     expect(page.get_by_text("QUESTION 1 OF 100", exact=False)).to_be_visible()
     page.get_by_role("button", name="Retry save").click()
@@ -271,7 +324,7 @@ with sync_playwright() as playwright:
     expect(page.get_by_text("Marked questions from this attempt")).to_be_visible()
     page.get_by_role("button", name="Start session").click()
     expect(page.get_by_text("QUESTION 1 OF 1 ·", exact=False)).to_be_visible()
-    page.get_by_role("link", name="My Curriculum").click()
+    navigate("My Curriculum")
     page.get_by_role("button", name="Start diagnostic").click()
     expect(page.get_by_text("QUESTION 1 OF 20", exact=False)).to_be_visible()
     for index in range(20):
@@ -286,7 +339,7 @@ with sync_playwright() as playwright:
     expect(page.get_by_role("heading", name="First-week plan")).to_be_visible()
     expect(page.get_by_text(re.compile(r"^Day 7 ·"))).to_be_visible()
 
-    page.get_by_role("link", name="Bookmarks", exact=True).click()
+    navigate("Bookmarks")
     page.get_by_role("button", name="Start session").click()
     expect(page.get_by_text("QUESTION 1 OF 1 ·", exact=False)).to_be_visible()
     wrong_index = page.locator(".option").evaluate_all(
@@ -297,10 +350,10 @@ with sync_playwright() as playwright:
     page.get_by_role("button", name="Submit session").click()
     page.get_by_role("button", name="Confirm submission").click()
     expect(page.get_by_role("heading", name="Session results")).to_be_visible()
-    page.get_by_role("link", name="Revision Center").click()
+    navigate("Revision Center")
     expect(page.get_by_role("heading", name="MCQ review schedule")).to_be_visible()
     expect(page.get_by_text(re.compile(r"General Awareness · Next .* IST")).first).to_be_visible()
-    page.get_by_role("link", name="Mistake Notebook").click()
+    navigate("Mistake Notebook")
     notebook = page.locator("section").filter(has=page.get_by_role("heading", name="Review missed answers"))
     notebook.locator("summary").first.click()
     notebook.get_by_label("Reason", exact=True).first.select_option("Time pressure")
@@ -312,7 +365,7 @@ with sync_playwright() as playwright:
     notebook.get_by_role("button", name="Retry Time pressure").click()
     expect(page.get_by_text("Mistake reason · Time pressure")).to_be_visible()
 
-    page.get_by_role("link", name="Analytics", exact=True).click()
+    page.get_by_role("link", name="Progress", exact=True).click()
     expect(page.get_by_role("heading", name="Last seven days")).to_be_visible()
     expect(page.locator(".study-week .day-column")).to_have_count(7)
     expect(page.locator(".chart-col")).to_have_count(1)
@@ -347,7 +400,12 @@ with sync_playwright() as playwright:
 
     mobile = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     mobile.goto(base)
-    expect(mobile.get_by_role("heading", name="Welcome, Cadet.")).to_be_visible()
+    expect(mobile.get_by_role("heading", name="Today’s plan")).to_be_visible()
+    check_art(mobile, "summit-mobile")
+    mobile.get_by_role("button", name="Use dark theme").click()
+    expect(mobile.locator("html")).to_have_attribute("data-theme", "dark")
+    check_art(mobile, "summit-night-mobile")
+    mobile.get_by_role("button", name="Use light theme").click()
     mobile.get_by_role("button", name="Open navigation").click()
     expect(mobile.get_by_role("button", name="Close menu")).to_be_focused()
     accessibility(mobile, "mobile navigation")
@@ -407,7 +465,7 @@ with sync_playwright() as playwright:
     # the narrowest supported width and no key is rendered before submission.
     mobile.set_viewport_size({"width": 320, "height": 760})
     mobile.goto(base + "/#/dashboard")
-    mobile.get_by_role("button", name=re.compile(r"^English .*questions")).click()
+    mobile.get_by_role("button", name=re.compile(r"^English .*questions", re.I)).click()
     expect(mobile.get_by_label("Subject", exact=True)).to_have_value("en")
     mobile.get_by_role("button", name="5", exact=True).click()
     expect(mobile.get_by_label("Question count")).to_have_value("5")

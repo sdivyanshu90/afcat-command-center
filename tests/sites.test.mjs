@@ -45,7 +45,22 @@ function request(action,payload={},token='',requestOrigin=origin){
 test('Node public output contains only the browser entry point and assets',()=>{
   const root=new URL('../dist/client/',import.meta.url);
   assert.deepEqual(readdirSync(root).sort(),['assets','dm-sans-license.txt','index.html','wing.svg']);
-  for(const asset of readdirSync(new URL('assets/',root)))assert.match(asset,/^(?:index-[\w-]+\.(js|css)|dm-sans-[\w-]+\.woff2)$/);
+  for(const asset of readdirSync(new URL('assets/',root)))assert.match(asset,/^(?:index-[\w-]+\.(js|css)|dm-sans-[\w-]+\.woff2|(?:summit(?:-night)?(?:-mobile)?|study-marks)-[\w-]+\.webp)$/);
+});
+
+test('the Site serves the four responsive panoramas and subject illustrations',async()=>{
+  const root=new URL('../dist/client/assets/',import.meta.url);
+  const art=readdirSync(root).filter(file=>file.endsWith('.webp'));
+  assert.equal(art.length,5);
+  for(const path of art){
+    const res=await worker.fetch(new Request(origin+'/assets/'+path),{});
+    assert.equal(res.headers.get('Content-Type'),'image/webp');
+    assert.match(res.headers.get('Cache-Control'),/immutable/);
+    const bytes=Buffer.from(await res.arrayBuffer());
+    assert.equal(bytes.toString('ascii',0,4),'RIFF');
+    assert.equal(bytes.toString('ascii',8,12),'WEBP');
+    assert.deepEqual(bytes,readFileSync(new URL(path,root)));
+  }
 });
 
 test('the Site serves local type, its license and the navigation mark',async()=>{

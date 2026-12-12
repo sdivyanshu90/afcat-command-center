@@ -19,7 +19,6 @@ import './style.css';
 const route=()=>location.hash.replace(/^#\/?/,'')||'dashboard';
 function App() {
   const [path,setPath]=useState(route),[data,setData]=useState<Dash|null>(null),[session,setSession]=useState<Session|null>(null),[selection,setSelection]=useState<Partial<Practice>>({}),[variant,setVariant]=useState(0),[mentor,setMentor]=useState<{id:string;index:number}|undefined>(),[error,setError]=useState(''),[sessionError,setSessionError]=useState(''),[menu,setMenu]=useState(false),[dark,setDark]=useState(()=>localStorage.getItem('afcat-theme')==='dark');
-  const [collapsed,setCollapsed]=useState(()=>localStorage.getItem('afcat-nav')==='compact');
   const section=path.split('/')[0];
   const subpage=ids.find(id=>id===path.split('/')[1]);
   const sessionId=path.startsWith('session/')?path.slice(8):'';
@@ -88,7 +87,12 @@ function App() {
     window.addEventListener('hashchange',change);
     return()=>window.removeEventListener('hashchange',change);
   },[]);
-  useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';localStorage.setItem('afcat-theme',dark?'dark':'light');},[dark]);
+  useEffect(()=>{
+    const theme=dark?'dark':'light';
+    document.documentElement.dataset.theme=theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#0a1b2e':'#fff9ee');
+    localStorage.setItem('afcat-theme',theme);
+  },[dark]);
   useEffect(()=>{
     let active=true;setSessionError('');
     // A freshly created session is already hydrated. A second request here
@@ -153,16 +157,15 @@ function App() {
       default:return <Dashboard data={data} task={task} go={go} practice={practice} open={open}/>;
     }
   }
-  return <div className={'app'+(collapsed?' compact-rail':'')+(sessionId?' in-attempt':'')}>
+  return <div className={'app'+(sessionId?' in-attempt':'')}>
   <a className="skip" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content')?.focus();}}>Skip to content</a>
   <Navigation data={data} section={section} menu={menu} drawer={drawer} close={()=>setMenu(false)}
-    collapsed={collapsed} navigate={navigate}/>
+    navigate={navigate}/>
   <div className="workspace" ref={workspace}>
     <Topbar data={data} section={section} navigate={navigate} menu={menu} openMenu={()=>setMenu(true)}
-      menuButton={menuButton} dark={dark} onTheme={()=>setDark(!dark)} collapsed={collapsed}
-      collapse={()=>{setCollapsed(!collapsed);localStorage.setItem('afcat-nav',collapsed?'expanded':'compact');}}/>
-    <main className="content" id="main-content" tabIndex={-1}>{data&&error&&<p className="error" role="alert">{error}</p>}{page()}</main>
-    {!sessionId&&<footer className="footer">
+      menuButton={menuButton} dark={dark} onTheme={()=>setDark(!dark)}/>
+    <main className={data&&section==='dashboard'?'content home':'content frame'} id="main-content" tabIndex={-1}>{data&&error&&<p className="error" role="alert">{error}</p>}{page()}</main>
+    {!sessionId&&<footer className="frame footer">
       <span>Independent AFCAT preparation</span>
       <span className="motto">Prepare with Precision. Aim Higher.</span>
       {data&&<a href={data.research.notification}>Official examination notice</a>}

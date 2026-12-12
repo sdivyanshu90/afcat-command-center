@@ -37,7 +37,7 @@ const seedSummary={
 };
 db.close();
 rmSync(scratchDirectory,{recursive:true,force:true});
-const mimes={'.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.woff2':'font/woff2'};
+const mimes={'.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.woff2':'font/woff2','.webp':'image/webp'};
 const asset=(file,type)=>[type,readFileSync('dist/client/'+file).toString('base64')];
 const assets={'/':asset('index.html','text/html; charset=utf-8'),'/wing.svg':asset('wing.svg','image/svg+xml'),
   '/dm-sans-license.txt':asset('dm-sans-license.txt','text/plain; charset=utf-8')};
