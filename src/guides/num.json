@@ -1,0 +1,182 @@
+{
+  "Decimal Fractions": {
+    "prerequisite": "Identify tenths, hundredths and thousandths.",
+    "idea": "Write both numbers as fractions with the same denominator, or pad the shorter decimal with trailing zeros. Compare from the largest place value.",
+    "example": "Which is greater, 0.625 or 3/5?",
+    "steps": "Multiply both parts of 3/5 by 200 to get 600/1000. Since 0.625 is 625/1000, the decimal is larger by 0.025.",
+    "watch": "A zero immediately after the decimal point changes the value. A zero at the far right of the fractional part leaves it unchanged.",
+    "prompt": "Express 0.375 as a fraction in lowest terms.",
+    "answer": "375/1000 reduces to 3/8 after division by 125."
+  },
+  "Averages and Percentages": {
+    "prerequisite": "Convert a percentage to a fraction or a decimal multiplier.",
+    "idea": "Weight each group’s average by its size. For successive percentage changes, multiply the factors in sequence because each change uses a new starting value.",
+    "example": "Eight students average 70 marks and twelve average 80. What is the combined average?",
+    "steps": "The two totals are 560 and 960. Divide their sum, 1,520, by 20 students to get 76 marks.",
+    "watch": "A simple average of group means gives the right result when the groups are equally large, or their means happen to be equal.",
+    "prompt": "A price rises by 20% and then falls by 20%. What is the net change?",
+    "answer": "Starting from 100 gives 120 and then 96, a fall of 4%."
+  },
+  "Ratio and Proportion": {
+    "prerequisite": "Reduce fractions and recognise equivalent ratios.",
+    "idea": "If quantities are in the ratio a to b, write them as a × k and b × k. Find one part from the known total or difference.",
+    "example": "Two funds are in the ratio 4 to 7. The larger fund holds ₹540 more. Find the smaller fund.",
+    "steps": "The difference is 3 parts, so each part is ₹180. The smaller fund contains 4 × ₹180 = ₹720.",
+    "watch": "For a difference, subtract the parts. For a total, add them.",
+    "prompt": "Divide 96 in the ratio 3 to 5.",
+    "answer": "There are 8 parts worth 12 each. The shares are 36 and 60."
+  },
+  "Time and Work": {
+    "prerequisite": "Add fractions with different denominators.",
+    "idea": "Treat the entire job as one unit. A worker who finishes in d days completes 1/d of the job per day at a constant rate. Add rates for simultaneous work.",
+    "example": "A takes 12 days and B takes 18 days. How long do they need together?",
+    "steps": "Use a 36-unit job. A completes 3 units per day and B completes 2. Together they need 36 ÷ 5 = 7.2 days.",
+    "watch": "Adding the individual completion times does not combine their rates. As a check, a team of two productive workers should beat the faster worker alone.",
+    "prompt": "Two workers finish separately in 6 and 12 hours. How long will they take together?",
+    "answer": "In a 12-unit job they complete 2 + 1 = 3 units per hour. The job takes 4 hours."
+  },
+  "Profit and Loss": {
+    "prerequisite": "Identify cost price, marked price and selling price.",
+    "idea": "First apply any discount to the marked price. Subtract the cost price from the selling price, then express this difference as a percentage of cost.",
+    "example": "A bag costs ₹800, is marked ₹1,000 and is sold at 12% off. Find the profit percentage.",
+    "steps": "The discount is ₹120, so the sale brings in ₹880. Profit is ₹80. Dividing by ₹800 gives 10%.",
+    "watch": "The discount and the profit generally use different bases.",
+    "prompt": "An item costs ₹500 and sells at a 6% loss. What is its selling price?",
+    "answer": "It sells for 94% of ₹500, or ₹470."
+  },
+  "Simple and Compound Interest": {
+    "prerequisite": "Distinguish the amount on repayment from the interest earned.",
+    "idea": "Simple interest uses the initial principal throughout. With annual compounding, multiply the previous year’s amount by 1 + r/100 at each year end.",
+    "example": "Compare two years of simple interest and annual compound interest on ₹2,000 at 10% a year.",
+    "steps": "Simple interest adds ₹200 each year, totalling ₹400. Compounding grows ₹2,000 to ₹2,200 and then ₹2,420. The compound interest is ₹420, a ₹20 difference.",
+    "watch": "Align the rate and the number of periods with the compounding frequency.",
+    "prompt": "At 5% per year compounded annually, what amount does ₹400 become after two years?",
+    "answer": "₹400 × 1.05 × 1.05 = ₹441, including ₹41 of interest."
+  },
+  "Time, Speed, Distance, and Races": {
+    "prerequisite": "Convert between distance, speed and time.",
+    "idea": "For average speed, divide total distance by total time. For a race, compare distances over the same time interval.",
+    "example": "A cyclist travels 30 km at 15 km/h and 30 km back at 10 km/h. Find the average speed.",
+    "steps": "The outward trip takes 2 hours and the return 3 hours. The cyclist covers 60 km in 5 hours, averaging 12 km/h.",
+    "watch": "A straight average of the two speeds assumes equal durations, which equal distances rarely provide.",
+    "prompt": "When A finishes a 100 m race, B has run 80 m. What is their speed ratio if both started together and ran steadily?",
+    "answer": "They ran for equal time, so A to B is 100 to 80, or 5 to 4."
+  },
+  "Trains": {
+    "prerequisite": "Convert km/h to m/s by multiplying by 5/18.",
+    "idea": "Track the front of the train until the rear clears the object. For a fixed platform, the distance covered is the train length plus the platform length.",
+    "example": "How long does a 150 m train at 54 km/h take to pass a 210 m platform completely?",
+    "steps": "The speed is 15 m/s. The front covers 150 + 210 = 360 m, so the crossing takes 360 ÷ 15 = 24 s.",
+    "watch": "A pole has negligible length. A platform or another train adds its full length.",
+    "prompt": "How long does a 200 m train at 72 km/h take to pass a stationary pole?",
+    "answer": "72 km/h is 20 m/s. Dividing 200 m by 20 m/s gives 10 s."
+  },
+  "Boats and Streams": {
+    "prerequisite": "Use speed = distance ÷ time for each leg.",
+    "idea": "In a steady current, downstream speed is still-water speed plus current speed. Upstream speed is their difference. Adding the two equations cancels the current.",
+    "example": "A boat covers 24 km downstream in 2 hours and the same distance upstream in 3 hours. Find the current speed.",
+    "steps": "Downstream speed is 12 km/h and upstream speed is 8 km/h. Half their difference gives the current, 2 km/h. The boat’s still-water speed is 10 km/h.",
+    "watch": "Calculate the two speeds before combining them. The times are not interchangeable with speeds.",
+    "prompt": "A boat moves at 15 km/h downstream and 9 km/h upstream. Find its still-water speed.",
+    "answer": "Half the sum is (15 + 9) ÷ 2 = 12 km/h."
+  },
+  "Area and Perimeter": {
+    "prerequisite": "Distinguish length units from square units.",
+    "idea": "For a rectangle, perimeter = 2 × (length + width) and area = length × width. Compute the missing dimension before changing units or comparing areas.",
+    "example": "A rectangle has perimeter 54 cm and length 16 cm. What is its area?",
+    "steps": "Half the perimeter is 27 cm. Width is 27 − 16 = 11 cm. Area is 16 × 11 = 176 cm².",
+    "watch": "Equal perimeters can enclose different areas. Check which quantity stays fixed.",
+    "prompt": "If the side of a square doubles, what happens to its area?",
+    "answer": "Both dimensions double, so the area becomes four times as large."
+  },
+  "Probability": {
+    "prerequisite": "List the possible outcomes of a simple random trial.",
+    "idea": "When outcomes are equally likely, divide the number of favourable cases by the total number of cases. For “at least one”, it is often easier to subtract the probability of none from 1.",
+    "example": "Two fair coins are tossed independently. What is the probability of at least one head?",
+    "steps": "The four equally likely ordered outcomes are HH, HT, TH and TT. Only TT has no heads, so the required probability is 1 − 1/4 = 3/4.",
+    "watch": "HT and TH are distinct outcomes when the coins are distinguished.",
+    "prompt": "What is the probability of getting an even number or a 5 on a fair six-sided die numbered 1 to 6?",
+    "answer": "The favourable results are 2, 4, 5 and 6. The probability is 4/6 = 2/3."
+  },
+  "Number System and Number Series": {
+    "prerequisite": "Recognise digits, factors and successive differences.",
+    "idea": "For a divisibility question, choose a rule suited to the divisor. For a progression, use the difference or ratio to predict each step and verify it against the full sequence.",
+    "example": "Which digit x makes the three-digit number 47x divisible by 9?",
+    "steps": "The digit sum is 4 + 7 + x = 11 + x. The only multiple of 9 between 11 and 20 is 18, so x = 7.",
+    "watch": "A digit has to lie between 0 and 9. Check the original number once you have a candidate.",
+    "prompt": "An arithmetic progression begins 11, 16, 21. What is its eighth term?",
+    "answer": "The common difference is 5. Seven steps from 11 give 11 + 7 × 5 = 46."
+  },
+  "Mixtures and Alligation": {
+    "prerequisite": "Interpret a concentration as the quantity of a component divided by the total.",
+    "idea": "Track the amount of the component common to both mixtures. Add the component quantities and divide by the combined quantity. For replacement, subtract what was removed first.",
+    "example": "Combine 3 kg of a 20% salt mixture with 2 kg of a 45% salt mixture. What is the new concentration by mass?",
+    "steps": "The salt masses are 0.6 and 0.9 kg. Divide 1.5 kg by 5 kg to get 30%.",
+    "watch": "The mean of the two percentages assumes equal masses. The answer should be closer to the concentration of the larger portion.",
+    "prompt": "Two litres of a uniform 10 L mixture containing 30% juice are replaced with water. What is the new juice percentage, assuming volumes add?",
+    "answer": "Removing 20% leaves 80% of the original 3 L of juice, or 2.4 L. With the total restored to 10 L, the concentration is 24%."
+  },
+  "Squares and Cubes": {
+    "prerequisite": "Break a positive integer into prime factors.",
+    "idea": "Group equal prime factors into pairs for a square root or triples for a cube root. Each complete group contributes one factor to the root.",
+    "example": "What is the smallest positive integer by which 72 must be multiplied to form a perfect square?",
+    "steps": "72 = 2³ × 3². The factor 2 appears an odd number of times. One more 2 gives 144 = 12², so the multiplier is 2.",
+    "watch": "Distinguish a missing factor from the square root of the completed number.",
+    "prompt": "What is the cube root of 1,728?",
+    "answer": "12, because 12 × 12 × 12 = 1,728."
+  },
+  "HCF and LCM": {
+    "prerequisite": "Express numbers as products of prime powers.",
+    "idea": "The HCF takes the smaller shared prime exponents and gives the largest common unit. The LCM takes the highest exponent of every prime and gives the first common multiple.",
+    "example": "Two signals repeat every 12 and 18 seconds. If they occur together now, when will they next coincide?",
+    "steps": "12 = 2² × 3 and 18 = 2 × 3². The LCM is 2² × 3² = 36. The next coincidence is in 36 seconds.",
+    "watch": "Look for a greatest equal size when dividing quantities and a first shared time when repeating cycles coincide.",
+    "prompt": "Two ropes are 24 m and 36 m long. What is the greatest equal piece length with no waste?",
+    "answer": "The HCF is 12 m. The ropes give two and three pieces respectively."
+  },
+  "Elementary Mensuration": {
+    "prerequisite": "Find the area of the base and identify the perpendicular height.",
+    "idea": "For a right prism or cylinder, volume equals base area × height. Surface area counts only the faces specified in the question.",
+    "example": "A cylinder has radius 3 cm and height 8 cm. Find its volume in terms of π.",
+    "steps": "Its base area is π × 3² = 9π cm². Multiplying by 8 cm gives 72π cm³.",
+    "watch": "If a diameter is given, halve it before squaring to obtain the area of a circle.",
+    "prompt": "A cube has edge 4 cm. What is its total surface area?",
+    "answer": "There are six square faces of area 16 cm² each. Total surface area is 96 cm²."
+  },
+  "Heights and Distances": {
+    "prerequisite": "Label the opposite side, adjacent side and hypotenuse of a right triangle.",
+    "idea": "For a vertical object on level ground, tangent of the elevation angle equals the height above the observer’s eye divided by the horizontal distance.",
+    "example": "An observer’s eye is 1.5 m above level ground, 20 m from a vertical tower. The elevation angle to the top is 45°. How tall is the tower?",
+    "steps": "tan 45° = 1, so the top is 20 m above eye level. Adding 1.5 m gives a height of 21.5 m.",
+    "watch": "The horizontal line in the angle diagram passes through the observer’s eye.",
+    "prompt": "From ground level the top of a vertical pole is seen at 30° from 12√3 m away horizontally. How tall is the pole?",
+    "answer": "Height = 12√3 × tan 30° = 12√3 × 1/√3 = 12 m."
+  },
+  "Statistics": {
+    "prerequisite": "Sort numerical data and count repeated values.",
+    "idea": "The mean shares the total equally. The median is the middle of the ordered list, averaging the middle pair for an even count. A mode is a most frequent value.",
+    "example": "Find the mean, median and mode of 8, 3, 5, 3, 11.",
+    "steps": "In order, the values are 3, 3, 5, 8, 11. The sum is 30, so the mean is 6. The middle is 5, and 3 occurs most often.",
+    "watch": "The median depends on order. Read it only after sorting.",
+    "prompt": "What is the median of 12, 2, 4 and 8?",
+    "answer": "Order them as 2, 4, 8, 12. The middle pair averages to 6."
+  },
+  "Exponents and Powers": {
+    "prerequisite": "Interpret a positive integer power as repeated multiplication.",
+    "idea": "For a common non-zero base, add exponents when multiplying and subtract when dividing. For a power raised to a power, multiply exponents.",
+    "example": "Simplify (2³)² ÷ 2⁴.",
+    "steps": "First multiply the exponents to get 2⁶. Then subtract 4 to leave 2² = 4.",
+    "watch": "The rule for multiplying powers does not apply to a sum of powers.",
+    "prompt": "Evaluate 3⁴ × 3⁻².",
+    "answer": "Add 4 and −2, giving 3² = 9."
+  },
+  "Clocks": {
+    "prerequisite": "Divide a full turn of 360° into 12 hour marks or 60 minute marks.",
+    "idea": "On a continuously moving clock the minute hand advances 6° per minute and the hour hand advances 0.5° per minute. Compare both angles from 12 o’clock.",
+    "example": "What is the smaller angle at 4:20?",
+    "steps": "The hour hand is at 4 × 30° + 20 × 0.5° = 130°. The minute hand is at 20 × 6° = 120°. The angle is 10°.",
+    "watch": "The hour hand moves between hour marks. If the absolute difference exceeds 180°, subtract it from 360° for the smaller angle.",
+    "prompt": "What is the smaller angle at 3:30?",
+    "answer": "The minute hand is at 180° and the hour hand at 105°. The difference is 75°."
+  }
+}

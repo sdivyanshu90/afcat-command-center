@@ -1,0 +1,110 @@
+{
+  "Analogies": {
+    "prerequisite": "Compare two items by asking what changes and what stays fixed.",
+    "idea": "Express the first relationship as one operation. Test it in the same direction on the second pair, checking both order and position.",
+    "example": "A row of three symbols changes from ○ △ □ to □ ○ △ by a one-place right shift. Apply it to ● ◇ ▲.",
+    "steps": "Move the last symbol to the front and shift the other two one place right. The result is ▲ ● ◇.",
+    "watch": "Reversing the row would put the middle symbol in the wrong place.",
+    "prompt": "If the first symbol of each row moves to the end, what does A B C D become?",
+    "answer": "B C D A. The order of B, C and D is preserved."
+  },
+  "Classification": {
+    "prerequisite": "Group objects according to a specified property.",
+    "idea": "State a property that all but one item share. Verify it separately on each item and rule out secondary properties that do not answer the question.",
+    "example": "Which of 27, 64, 81 and 125 is the odd one out if the rule is “perfect cube”?",
+    "steps": "27 = 3³, 64 = 4³ and 125 = 5³. The number 81 lies between 4³ and 5³, so it is the outlier.",
+    "watch": "An item can be special for more than one reason. Keep the stated criterion in view.",
+    "prompt": "Which number fails the perfect-square rule in 16, 25, 32 and 49?",
+    "answer": "32. The others are 4², 5² and 7²."
+  },
+  "Number and Letter Series": {
+    "prerequisite": "Use alphabet positions from A = 1 to Z = 26.",
+    "idea": "Write the first differences. If the gaps vary regularly, check a second difference or separate alternating positions into two chains.",
+    "example": "Continue B, E, I, N using gaps that increase by one letter each time.",
+    "steps": "The positions are 2, 5, 9, 14. The gaps are 3, 4 and 5, so add 6 to obtain 20, the position of T.",
+    "watch": "Count steps between letters. Including both endpoints adds an extra step.",
+    "prompt": "Find the next number in 4, 7, 13, 22 if each gap grows by 3.",
+    "answer": "The gaps are 3, 6 and 9. Add 12 to 22 to obtain 34."
+  },
+  "Coding-Decoding": {
+    "prerequisite": "Map letters to positions and wrap past Z to A.",
+    "idea": "Check whether a rule changes the symbols themselves, their order or both. Use repeated letters as a test for a fixed substitution.",
+    "example": "A code shifts every letter two places forward, so MAP becomes OCR. Encode ZEN.",
+    "steps": "Z wraps to B, E becomes G and N becomes P. The result is BGP.",
+    "watch": "When decoding, reverse the direction of the shift.",
+    "prompt": "Each letter was shifted one place forward. Decode DMBTT.",
+    "answer": "Shift each letter back by one to recover CLASS."
+  },
+  "Logical Relationships": {
+    "prerequisite": "Distinguish a statement that must be true from one that could be true.",
+    "idea": "Translate each fact into an arrow or a short diagram. Follow the indicated direction only. For universal statements, test whether a counterexample is possible.",
+    "example": "Every glider in a club is white. One white craft is inspected. Must it be a glider?",
+    "steps": "No. The rule places all the gliders among the white craft. A different type of craft could also be white.",
+    "watch": "Reversing a one-way relationship can create an unsupported conclusion.",
+    "prompt": "All entrants have passes. Anu is an entrant. What follows?",
+    "answer": "Anu has a pass, since the rule applies to every entrant."
+  },
+  "Directional Reasoning": {
+    "prerequisite": "Draw north up, east right, south down and west left.",
+    "idea": "Track direction separately from displacement. Record each leg as a signed horizontal or vertical distance, then cancel opposite movements.",
+    "example": "A walker faces north, walks 6 m, turns right for 8 m, then right again for 6 m. Where is the walker relative to the start?",
+    "steps": "North 6 m cancels south 6 m. The final position is 8 m east of the start, although the walker faces south.",
+    "watch": "The last facing direction and the direction from the start can differ.",
+    "prompt": "A person walks 3 km west and 4 km north. Find the straight-line distance to the start.",
+    "answer": "The perpendicular legs form a right triangle. √(3² + 4²) = 5 km."
+  },
+  "Analytical Reasoning": {
+    "prerequisite": "Read “immediately before” as adjacency and “before” as order only.",
+    "idea": "Draw a row of slots and place fixed positions first. Merge adjacent people into a block and rule out arrangements that violate any condition.",
+    "example": "A, B, C and D stand in a row from left to right. A is first, C is immediately before D and B is last. Who is third?",
+    "steps": "A and B occupy the end slots. The block C D fills positions two and three. D is third.",
+    "watch": "Read ranks from the specified end. A change in viewpoint reverses left and right.",
+    "prompt": "A runner is seventh from the front and twelfth from the back, with no ties. How many runners are there?",
+    "answer": "7 + 12 − 1 = 18. Both ranks include the same runner."
+  },
+  "Venn Diagrams": {
+    "prerequisite": "Distinguish “both”, “at least one” and “neither”.",
+    "idea": "Place the overlap first. Subtract it from each group total to fill the two exclusive regions. Add the three disjoint regions for the union.",
+    "example": "Of 50 learners, 28 study English, 22 study maths and 12 study both. How many study neither?",
+    "steps": "The union is 28 + 22 − 12 = 38. Subtracting from 50 leaves 12 who study neither.",
+    "watch": "Adding the two group totals counts everyone in the overlap twice.",
+    "prompt": "If 24 people read A and 9 read both A and B, how many read A only?",
+    "answer": "24 − 9 = 15."
+  },
+  "Spatial Reasoning": {
+    "prerequisite": "Trace a quarter-turn and a reflection on squared paper.",
+    "idea": "A rotation turns the entire figure about a centre. A vertical mirror exchanges left with right while retaining height. Track an off-centre mark to distinguish them.",
+    "example": "An upward arrow has a dot to its right. What happens after a quarter-turn clockwise about the centre of the arrow?",
+    "steps": "The arrow points right and the dot moves below it. The same turn applies to the arrow and the dot.",
+    "watch": "A mirror image of the original would keep the arrow pointing up and place the dot on the left.",
+    "prompt": "Where does an arrow pointing north-east point after reflection in a vertical mirror?",
+    "answer": "North-west. The east component reverses and the north component stays unchanged."
+  },
+  "Figure Series": {
+    "prerequisite": "Recognise arrow direction and filled or empty shapes.",
+    "idea": "Follow one attribute at a time. Infer a rule for orientation, then a separate rule for the marker. Verify both across every frame.",
+    "example": "An arrow turns a quarter-turn clockwise while its companion alternates fill. Continue ↑ ○, → ●, ↓ ○, ← ●.",
+    "steps": "The arrow returns to ↑ and the next marker is empty. The next pair is ↑ ○.",
+    "watch": "A choice may have the correct direction but the wrong fill. Check both.",
+    "prompt": "What follows →, ↓, ←, ↑ if the same quarter-turn continues?",
+    "answer": "→. Four clockwise quarter-turns complete a full rotation."
+  },
+  "Pattern Completion": {
+    "prerequisite": "Recognise rows and columns as two ways to read a grid.",
+    "idea": "Compare completed rows, then use the columns as a cross-check. Apply a candidate rule only after it fits all complete examples.",
+    "example": "A 2 × 2 grid has ○ and ● in the top row. The bottom row begins with □. Each row changes fill and each column keeps its fill. What is missing? Assume each row keeps its shape.",
+    "steps": "The second column must be filled. The bottom row uses a square. Their intersection requires ■.",
+    "watch": "A rule that fits the top row alone can leave the shape in the lower row unresolved.",
+    "prompt": "In a grid, the shape stays fixed across a row and every second column is filled. What follows △ in column two?",
+    "answer": "▲, a filled triangle."
+  },
+  "Non-Verbal Classification": {
+    "prerequisite": "Count sides and recognise mirror symmetry.",
+    "idea": "Compare structural properties such as edges, corners and symmetry. Rotation or a change in size preserves those properties.",
+    "example": "Using straight edges as the criterion, find the odd figure among △, □, ○ and ◇.",
+    "steps": "The triangle, square and diamond have boundaries made of line segments. The circle has a curved boundary, making ○ the outlier.",
+    "watch": "Do not let orientation distract you from the property being tested. A tilted square still has four edges.",
+    "prompt": "Which has fewer than four sides, a square, a triangle, a rectangle or a rhombus?",
+    "answer": "The triangle has three sides. The other three figures are quadrilaterals."
+  }
+}

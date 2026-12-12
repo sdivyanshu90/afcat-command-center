@@ -1,7 +1,9 @@
+import { PracticeGuide } from './guides';
+import { guides } from './guides/catalog';
 import { Diagnostic, SessionHistory } from './progress';
 import { useEffect, useState } from 'react';
 import { CalendarDays, Clock3, Sparkles } from 'lucide-react';
-import { api, ids, fmtDate, subjectShort, subjectDetails, safeUrl, displayTitle, type Dash, type Practice, type Subject, type Session, type Profile, taskPractice, type Task, reviewLabel, duration } from './types';
+import { api, ids, fmtDate, subjectShort, subjectDetails, safeUrl, displayTitle, type Dash, type Practice, type Subject, type Session, type Profile, openTask, studyTask, guidePath, type Task, reviewLabel, duration } from './types';
 import { Empty, Section, subjectIcons } from './ui';
 export const defaultPractice:Practice={mode:'learn',subject:'',topic:'',subtopic:'',difficulty:'',filter:'all',count:10};
 export function PracticePage({data,initial,start,back,kind='practice'}:{data:Dash;initial:Partial<Practice>;start:(options:Practice)=>Promise<void>;back:()=>void;kind?:string}) {
@@ -34,6 +36,7 @@ export function PracticePage({data,initial,start,back,kind='practice'}:{data:Das
       {suits&&kind!=='examstyle'&&<label>Session timing<select value={settings.mode} onChange={e=>change('mode',e.target.value)}><option value="learn">Untimed learning</option><option value="timed">Timed practice</option></select></label>}
       {suits&&<label>Question history<select value={settings.filter} onChange={e=>change('filter',e.target.value)}>{[['all','Any question'],['new','Unattempted'],['attempted','Previously attempted'],['incorrect','Most recently incorrect'],['bookmarked','Bookmarked']].map(([key,label])=><option value={key} key={key}>{label}</option>)}</select></label>}
       {suits&&settings.topic&&(patterns.length>0||settings.family)&&<label>Practice pattern<select aria-label="Practice pattern" value={settings.family??''} onChange={e=>change('family',e.target.value)}><option value="">Mix patterns</option>{settings.family&&!patterns.some(p=>p.family===settings.family)&&<option value={settings.family}>{settings.family}</option>}{patterns.map(p=><option key={p.family} value={p.family}>{p.family} · {p.count}</option>)}</select></label>}
+      {(suits||kind==='defence')&&topic&&<PracticeGuide subject={subject} topic={topic}/>}
       {settings.reason&&<p className="full">Mistake reason · {settings.reason}</p>}
       <label>Question count<input type="number" min="1" max="100" list="practice-counts" value={settings.count||''} required onChange={e=>change('count',Number(e.target.value))}/><datalist id="practice-counts">{[5,10,20,25,50,100].map(n=><option key={n} value={n}/>)}</datalist></label>
       {mode==='timed' && settings.count>0&&<p className="full">Time limit · {duration(Math.round(settings.count*data.blueprint.duration*60/data.blueprint.count))} at full mock pace.</p>}
@@ -53,8 +56,8 @@ function RecallCards({data}:{data:Dash}) {
   const card=cards[index];
   return <div className="card panel narrow-panel"><h2>Quick recall cards</h2><p>{card.prompt}</p>{revealed&&<div className="explanation"><p>{card.answer}</p><a href={card.url}>Reference</a></div>}<div className="actions"><button className="secondary" onClick={()=>setRevealed(!revealed)}>{revealed?'Hide answer':'Reveal answer'}</button><button className="text-button" onClick={()=>{setIndex((index+1)%cards.length);setRevealed(false);}}>Next card</button></div></div>;
 }
-export function Curriculum({data:d,practice,go,task,diagnostic,open}:{diagnostic:()=>Promise<void>;open:(id:string)=>void;data:Dash;practice:(s:Partial<Practice>)=>void;go:(p:string)=>void;task:(task:Task,done:boolean)=>Promise<void>}) {
-  const [subject,setSubject]=useState<Subject>(d.profile.priority), [error,setError]=useState(''),[saving,setSaving]=useState('');
+export function Curriculum({data:d,practice,go,task,diagnostic,open,initial}:{initial?:Subject;diagnostic:()=>Promise<void>;open:(id:string)=>void;data:Dash;practice:(s:Partial<Practice>)=>void;go:(p:string)=>void;task:(task:Task,done:boolean)=>Promise<void>}) {
+  const [subject,setSubject]=useState<Subject>(initial??d.profile.priority), [error,setError]=useState(''),[saving,setSaving]=useState('');
   return <><Section title="My Curriculum" desc={d.profile.level+' pathway · '+d.stage}><div className="actions"><button className="secondary" onClick={()=>go('profile')}>Edit study profile</button></div></Section>
     <Diagnostic data={d} start={diagnostic} practice={practice} open={open}/><div className="card panel"><h2>Preparation stages</h2><div className="stages">{d.stages.map(s=><span key={s} className={'pill '+(s===d.stage?'':'neutral')}>{s}</span>)}</div></div>
     <div className="card panel"><h2>Today’s schedule</h2><p>{d.profile.minutes} minutes · {d.profile.scope==='all'?'All subjects':subjectShort[d.profile.priority]+' only'}</p>{error&&<p className="error" role="alert">{error}</p>}
@@ -65,15 +68,15 @@ export function Curriculum({data:d,practice,go,task,diagnostic,open}:{diagnostic
           try{await task(t,e.target.checked);}catch(err){setError((err as Error).message);}finally{setSaving('');}
         }}/><span className="sr-only">Complete {t.title}</span></label>
         <div><strong>{t.title}</strong><p>{t.objective}</p><small>{t.minutes} min{t.questions?' · '+t.questions+' questions · '+(t.difficulty||'Mixed levels'):''}{saving===t.id?' · Saving…':t.done?' · Completed':''}</small></div>
-        <button className="secondary" onClick={()=>t.route==='practice'?practice(taskPractice(t)):go(t.route)}>{t.route==='practice'?'Practise':'Open'}</button>
+        <button className="secondary" onClick={()=>openTask(t,d.profile,practice,go)}>{studyTask(t)?'Study guide':t.route==='practice'?'Practise':'Open'}</button>
       </div>)}</div>
       {d.earlier.length>0&&<p className="notice">Completed earlier today · {[...new Set(d.earlier.map(item=>item.topic))].join(', ')}</p>}
     </div>
     <div className="card panel"><div className="panel-title"><div><h2>Syllabus map</h2><p>Priorities reflect syllabus relevance and prerequisite value.</p></div><a href={d.research.notification}>IAF notification</a></div><div className="tabs">{ids.map(id=><button key={id} className={subject===id?'active':''} onClick={()=>setSubject(id)}>{subjectShort[id]}</button>)}</div>
-      {d.taxonomy[subject].map(([name,objective,sub,priority],i)=>{
+      {d.taxonomy[subject].map(([name,objective,sub,priority])=>{
         const available=d.inventory.filter(row=>row.subject===subject&&row.topic===name).reduce((n,row)=>n+row.count,0);
         const opportunity=d.topics.find(row=>row.topic===name&&row.subject===subject);
-        return <details className="lesson" key={name}><summary>{name} <span className={'pill '+(priority==='high'?'':'neutral')}>{priority==='high'?'High priority':priority==='supporting'?'Supporting':'Medium priority'}</span></summary><p>{objective}</p><p><strong>Subtopics</strong> · {sub.replaceAll('|',' · ')}</p><p><strong>Study guidance</strong> · {priority==='high'?45:30} min · Start Easy or Medium · Revisit after 1, 3 and 7 days.</p><p><strong>Suggested prerequisite</strong> · {i===0?'Start with the essential vocabulary and definitions.':d.taxonomy[subject][i-1][0]+' or equivalent fundamentals.'}</p><p><strong>Practice target</strong> · {available} questions available. Start with {Math.min(10,available)}{opportunity?' · '+opportunity.accuracy+'% recorded accuracy':''}.</p>{priority==='supporting'&&<p>Listed in the older IAF syllabus. The 01/2027 notice omits this topic.</p>}{available>0&&<button className="secondary" onClick={()=>practice({subject,topic:name,count:Math.min(10,available)})}>Practise topic</button>}</details>;
+        return <details className="lesson" key={name}><summary>{name} <span className={'pill '+(priority==='high'?'':'neutral')}>{priority==='high'?'High priority':priority==='supporting'?'Supporting':'Medium priority'}</span></summary><p>{objective}</p><p><strong>Subtopics</strong> · {sub.replaceAll('|',' · ')}</p><p><strong>Study guidance</strong> · {priority==='high'?45:30} min · Start Easy or Medium · Revisit after 1, 3 and 7 days.</p><p><strong>Suggested prerequisite</strong> · {guides[subject][name]?.prerequisite}</p><p><strong>Practice target</strong> · {available} questions available. Start with {Math.min(10,available)}{opportunity?' · '+opportunity.accuracy+'% recorded accuracy':''}.</p>{priority==='supporting'&&<p>Listed in the older IAF syllabus. The 01/2027 notice omits this topic.</p>}<div className="actions"><a className="secondary" href={'#'+guidePath(subject,name)}>Study guide</a>{available>0&&<button className="secondary" onClick={()=>practice({subject,topic:name,count:Math.min(10,available)})}>Practise topic</button>}</div></details>;
       })}
     </div></>;
 }

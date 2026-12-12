@@ -1,0 +1,110 @@
+{
+  "Reading Comprehension": {
+    "prerequisite": "Identify the subject of a short paragraph and distinguish facts from opinions.",
+    "idea": "Find the claim that accounts for the whole passage. For an inference, identify which words support it and reject any extra assumption.",
+    "example": "“The library added evening hours. Visits after work doubled, although morning attendance barely changed.” Can we conclude that every reader prefers evenings?",
+    "steps": "No. The increase concerns a group of visits. There is no information about each reader’s preference. The supported conclusion is that evening use increased.",
+    "watch": "Words such as “every” and “always” need equally strong evidence.",
+    "prompt": "“Most of the seats were occupied by noon.” Does this prove that the hall was full?",
+    "answer": "No. “Most” supports a majority. It does not establish that every seat was occupied."
+  },
+  "Error Detection": {
+    "prerequisite": "Locate the subject and the verb that agrees with it.",
+    "idea": "Find the main noun before checking subject–verb agreement. Temporarily remove intervening phrases beginning with “of”, “with” or “along with”.",
+    "example": "Correct the agreement error in “The colour of the curtains have faded.”",
+    "steps": "The subject is “colour”. Removing “of the curtains” leaves “The colour have faded.” Use the singular verb “has”.",
+    "watch": "A nearby plural noun can distract you from the head of a singular subject.",
+    "prompt": "Choose the verb in “The list of applicants ___ ready.” Is it “is” or “are”?",
+    "answer": "“Is” agrees with “list”. The applicants are the contents of the list."
+  },
+  "Sentence Completion": {
+    "prerequisite": "Recognise common conjunctions and time markers.",
+    "idea": "Read both sides of the gap. Decide whether the missing words must express a cause, a contrast, a result or a sequence. Then check the grammar.",
+    "example": "“___ the road was steep, the cyclist maintained her pace.” Which fits the intended contrast, “Although” or “Because”?",
+    "steps": "Choose “Although”. Steepness would usually make maintaining pace difficult, so the second clause goes against an expectation.",
+    "watch": "A grammatically possible connector may express the wrong relationship.",
+    "prompt": "Which fits “The road was closed, ___ we took a detour”, “so” or “yet”?",
+    "answer": "“So” presents the detour as the result of the closure."
+  },
+  "Correct Word Usage": {
+    "prerequisite": "Distinguish nouns from verbs in a sentence.",
+    "idea": "Decide what grammatical role the gap requires. Test the selected word in a familiar phrase with the intended meaning.",
+    "example": "“The coach offered practical ___ before the trial.” Choose “advice” or “advise”.",
+    "steps": "Choose “advice”. “Practical” describes the noun being offered. “Advise” is the verb meaning to give guidance.",
+    "watch": "A spelling change can alter both pronunciation and part of speech.",
+    "prompt": "Which word fits “Please ___ me on the route”, “advice” or “advise”?",
+    "answer": "“Advise”. The request calls for a verb."
+  },
+  "Synonyms and Antonyms": {
+    "prerequisite": "Identify a word’s part of speech and its immediate context.",
+    "idea": "Paraphrase the sentence before looking at the choices. Replace the target word and check whether the task asks you to preserve or reverse its meaning.",
+    "example": "In “The clerk gave a brief reply”, is “short” or “temporary” closer to “brief”?",
+    "steps": "“Short” fits the length of a reply. “Temporary” describes something that will later cease or change.",
+    "watch": "A word may have a familiar meaning that becomes unsuitable in this sentence.",
+    "prompt": "What is a suitable antonym for “scarce” in “Clean water was scarce”?",
+    "answer": "“Abundant”. It reverses the idea of a limited supply."
+  },
+  "Cloze Tests": {
+    "prerequisite": "Follow a pronoun back to its noun and identify transitions.",
+    "idea": "Read the entire passage once. Fill the gaps with the strongest grammatical clues, then reread to check that the ideas connect.",
+    "example": "“The hikers packed little water. ___ underestimated the heat. ___ a result, they turned back early.” Fill both gaps.",
+    "steps": "“They” refers to the hikers. “As” completes “As a result” and connects their misjudgement to the decision to return.",
+    "watch": "Read beyond the blank. A fixed expression can extend into the next few words.",
+    "prompt": "In “A lamp stood by the bed. ___ shade was torn”, which possessive determiner refers to the lamp?",
+    "answer": "“Its”. The apostrophe in “it’s” would turn it into a contraction."
+  },
+  "Idioms and Phrases": {
+    "prerequisite": "Recognise when a literal reading sounds out of place.",
+    "idea": "Read the surrounding action and infer what changed. Substitute a short paraphrase for the expression and see whether the story still makes sense.",
+    "example": "“No one spoke until Asha broke the ice with a joke.” What did she do?",
+    "steps": "The joke eased the initial tension and helped people begin talking. The change from silence to conversation explains the idiom.",
+    "watch": "Idioms usually work as a unit. Looking up each word separately can mislead.",
+    "prompt": "What has happened if a meeting has been “put off” until Friday?",
+    "answer": "It has been postponed. The new date makes the meaning clear."
+  },
+  "Analogies": {
+    "prerequisite": "Identify whether the words name things, people, actions or qualities.",
+    "idea": "Describe the first pair in a short sentence. Substitute the next pair into the same sentence in the same order.",
+    "example": "An editor is to editing as a translator is to which activity, translating or binding?",
+    "steps": "An editor edits and a translator translates. Choose “translating”. Both pairs link a professional with the action that defines the role.",
+    "watch": "Check whether the relation is an action, a tool or a product. Related words can still fail the required relation.",
+    "prompt": "Complete the relation “author is to novel as composer is to ___” with a created work.",
+    "answer": "A symphony is one suitable answer. Each person creates the named work."
+  },
+  "Sentence Rearrangement": {
+    "prerequisite": "Identify pronouns, time words and references to earlier actions.",
+    "idea": "Look for the sentence that introduces the subject. Link each later pronoun or phrase such as “this decision” to a specific earlier statement.",
+    "example": "Arrange these sentences. A. She then mailed it. B. Meera wrote a letter. C. First, she sealed it in an envelope.",
+    "steps": "B introduces the writer and the letter. C supplies the first mailing step. A follows it with “then”. The order is B, C, A.",
+    "watch": "A sentence that depends on an unexplained “it” is usually a poor opener.",
+    "prompt": "Which should come first, “This change saved time” or “The team removed one step”?",
+    "answer": "“The team removed one step” introduces the change described in the other sentence."
+  },
+  "One-Word Substitution": {
+    "prerequisite": "Separate a definition into its category and distinguishing feature.",
+    "idea": "First decide whether the definition describes a person, place, quality or action. Then choose a word that preserves every important condition.",
+    "example": "Which word describes a person who writes a dictionary?",
+    "steps": "A lexicographer. “Writer” supplies the broad category, while the dictionary is the feature that makes the narrower term precise.",
+    "watch": "A broader label can be true while missing the defining clue.",
+    "prompt": "What is the word for a person who studies birds scientifically?",
+    "answer": "An ornithologist. The field is ornithology."
+  },
+  "Sentence Transformation": {
+    "prerequisite": "Recognise a finite verb and identify who performs each action.",
+    "idea": "To simplify a complex sentence, turn a subordinate clause into a phrase. Retain the time relationship, subject and meaning of the original.",
+    "example": "Simplify “After she finished the report, Leela went home.”",
+    "steps": "“After finishing the report, Leela went home.” The opening phrase refers to Leela, and finishing still precedes going home.",
+    "watch": "When two clauses have different subjects, shortening the first can create a dangling modifier.",
+    "prompt": "Simplify “Although he was tired, Ravi continued” using “despite”.",
+    "answer": "“Despite being tired, Ravi continued.” The contrast and subject are unchanged."
+  },
+  "Homonyms": {
+    "prerequisite": "Use a sentence to infer the sense of a word.",
+    "idea": "For identical spellings, check nearby verbs and objects for meaning. For words that sound alike, use the intended meaning to select the spelling.",
+    "example": "Compare “The boat reached the bank” with “The bank approved the loan”. What changes?",
+    "steps": "The first “bank” is the edge of a body of water. “Loan” points to a financial institution in the second sentence.",
+    "watch": "Two words can share a sound while their spellings differ. Read the full context before choosing.",
+    "prompt": "Choose “stationary” or “stationery” for envelopes and writing paper.",
+    "answer": "“Stationery” means writing materials. “Stationary” means remaining in place."
+  }
+}

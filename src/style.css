@@ -30,3 +30,15 @@ dialog.modal::backdrop{background:#0914289c}
 .mix-picker button[aria-pressed=true]{background:var(--tint);color:var(--blue);border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
 .mix-picker span{font-weight:400;line-height:1.5;color:var(--muted)}.mix-note{font-size:.875rem;margin-bottom:1rem}
 @media(max-width:620px){.mix-picker{grid-template-columns:1fr}}
+
+/* Keep the method, solution and recall exercise together on small screens. */
+.walkthrough{line-height:1.6;max-width:72ch;overflow-wrap:anywhere}
+.walkthrough p{color:var(--text);margin:.45rem 0 .9rem;font-size:1rem;font-weight:400}
+.walkthrough .prerequisite{color:var(--muted);font-size:.9rem;margin:0 0 1.25rem}
+.walkthrough .worked{background:var(--soft);border-left:3px solid var(--accent);border-radius:.35rem;padding:1rem;margin:1.25rem 0}
+.walkthrough .pitfall{font-size:.9rem;margin-bottom:.25rem}
+.walkthrough summary,.practice-guide>summary{cursor:pointer;color:var(--blue);font-size:.95rem;font-weight:650;line-height:1.5;padding:.5rem 0}
+.practice-guide{border-block:1px solid var(--line);padding:.35rem 0}
+.practice-guide>summary svg{vertical-align:middle;margin-inline:.25rem}
+.practice-guide .walkthrough{margin:1rem 0}
+.walkthrough .text-button{margin-top:.75rem}

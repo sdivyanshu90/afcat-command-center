@@ -1,0 +1,132 @@
+{
+  "Indian Polity": {
+    "prerequisite": "Distinguish a constitutional right from a remedy for its breach.",
+    "idea": "When a question names a right, identify the part of the Constitution and the institution that can enforce it. Article 32 guarantees access to the Supreme Court for enforcement of Part III rights.",
+    "example": "A person seeks to enforce a Fundamental Right directly in the Supreme Court. Which article provides this route?",
+    "steps": "The words “directly in the Supreme Court” identify the forum. The question asks about the remedy, so choose Article 32 even if a different article defines the right itself.",
+    "watch": "Check the forum and the kind of right. A reference to a court alone is insufficient.",
+    "prompt": "Which part of the Constitution contains the rights enforceable under Article 32?",
+    "answer": "Part III, which sets out Fundamental Rights.",
+    "url": "https://www.legislative.gov.in/static/uploads/2025/08/b9a933fb88c0a5afba254256bc55a3f0.pdf#page=50"
+  },
+  "History": {
+    "prerequisite": "Know the difference between a movement, a protest and the law being challenged.",
+    "idea": "Build a timeline from four details for each event. Record the year, the organiser, the action and its wider purpose.",
+    "example": "A diary describes Gandhi reaching the coast at Dandi in 1930. Which law and wider campaign give the episode its significance?",
+    "steps": "Making salt at Dandi defied the colonial salt law. The Salt March marked the opening of the Civil Disobedience Movement.",
+    "watch": "Keep the place of an event separate from the name of the wider movement.",
+    "prompt": "Which protest linked an everyday commodity with civil disobedience in 1930?",
+    "answer": "The Salt March, also known as the Dandi March, led by Mahatma Gandhi.",
+    "url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2021/mar/doc202131601.pdf#page=1"
+  },
+  "Geography": {
+    "prerequisite": "Find the Western Ghats and both coasts of peninsular India on a map.",
+    "idea": "Trace a river from source to mouth. Use the general slope of its course to check the coast it reaches.",
+    "example": "Does the Godavari reach the Arabian Sea because its source is close to the west coast?",
+    "steps": "The river rises near Trimbakeshwar in the Nashik region and flows generally south-east. It crosses the peninsula to the Bay of Bengal.",
+    "watch": "The nearest coastline to a river’s source need not be its outlet.",
+    "prompt": "Name the river that rises near Trimbakeshwar and drains into the Bay of Bengal.",
+    "answer": "The Godavari. Sketch its course across the peninsula from west to east.",
+    "url": "https://indiawris.gov.in/downloads/Godavari%20Basin.pdf#page=23"
+  },
+  "Economy": {
+    "prerequisite": "Read a price index and calculate a percentage change.",
+    "idea": "For year-on-year consumer inflation, compare the Consumer Price Index (CPI) with its value in the same month one year earlier. Divide the increase by that earlier value.",
+    "example": "Suppose a CPI series rose from 120 to 126 over a year. What inflation rate does it imply?",
+    "steps": "The index rose by 6 points. Relative to the starting level, 6 ÷ 120 × 100 = 5%. These numbers are illustrative.",
+    "watch": "An index point and a percentage point are different units.",
+    "prompt": "Which two months would you compare for year-on-year CPI inflation in August 2026?",
+    "answer": "August 2026 and August 2025, using a comparable CPI series.",
+    "url": "https://www.mospi.gov.in/uploads/documents/productChartTable/1792047845899-Press%20Release%20for%20the%20month%20of%20September%2C%202026.pdf#page=1"
+  },
+  "Basic Science": {
+    "prerequisite": "Use distance = speed × time with consistent units.",
+    "idea": "An echo follows two legs. For a stationary source and listener at the same point, the sound travels to a reflecting surface and back.",
+    "example": "At 340 m/s, a clap returns as an echo after 0.6 s. How far away is the wall?",
+    "steps": "The sound travels 340 × 0.6 = 204 m in total. The one-way distance is 204 ÷ 2 = 102 m.",
+    "watch": "Check whether the question asks for the path travelled or the distance to the wall.",
+    "prompt": "How long will an echo take to return from a wall 68 m away at 340 m/s?",
+    "answer": "The round trip is 136 m, so the echo returns after 136 ÷ 340 = 0.4 s.",
+    "url": "https://www.ncert.nic.in/textbook/pdf/iesc110.pdf#page=18"
+  },
+  "Defence": {
+    "prerequisite": "Read a service name, an anniversary number and the year as separate clues.",
+    "idea": "For service milestones, keep a dated record of the institution, occasion and venue. The venue may change between years.",
+    "example": "A report marks the 94th anniversary of the Indian Air Force on 8 October 2026. Which founding year follows from that number?",
+    "steps": "A 94th anniversary marks 94 completed years. Subtract 94 from 2026 to obtain 1932.",
+    "watch": "Counting the founding year as the first anniversary shifts the answer by a year.",
+    "prompt": "Where did the Indian Air Force hold its 94th anniversary celebration in October 2026?",
+    "answer": "Air Force Station Hindan, Ghaziabad. The date was 8 October 2026.",
+    "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2320862&lang=2&reg=3"
+  },
+  "Current Affairs": {
+    "prerequisite": "Distinguish the date of a report from the date of the event it describes.",
+    "idea": "For an anniversary, record the observance date and the historical milestone on separate lines. Recall the year of each before checking the source.",
+    "example": "A November 2026 report describes Constitution Day. What belongs in the event entry and what belongs in the history entry?",
+    "steps": "The observance took place on 26 November 2026. Its historical reference is the Constituent Assembly’s adoption of the Constitution on 26 November 1949.",
+    "watch": "Read the verb carefully. Adoption and commencement refer to distinct milestones.",
+    "prompt": "Which date in 1949 is associated with Samvidhan Diwas?",
+    "answer": "26 November 1949, when the Constituent Assembly adopted the Constitution.",
+    "url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2342098&lang=2&reg=48"
+  },
+  "Science and Technology": {
+    "prerequisite": "Distinguish a satellite service from a launch vehicle or research mission.",
+    "idea": "Classify a space application by the information a user receives. Navigation services can provide a receiver with a position and time reference.",
+    "example": "A survey team wants a regional satellite navigation service developed by India. Which name fits?",
+    "steps": "NavIC serves India and the surrounding region. The clue is the position information that the surveyor needs.",
+    "watch": "Distinguish the name of a service from the organisation that developed it.",
+    "prompt": "Does NavIC coverage end at the Indian border?",
+    "answer": "No. ISRO describes the service area as extending up to 1,500 km beyond the Indian landmass.",
+    "url": "https://www.isro.gov.in/FAQ_Applications.html"
+  },
+  "Environment and Ecology": {
+    "prerequisite": "Identify the living and physical features that sustain a wetland.",
+    "idea": "Under the Convention on Wetlands, wise use means maintaining the wetland’s ecological character through ecosystem approaches in the context of sustainable development.",
+    "example": "A district is planning for a wetland outside the Ramsar list. Does the wise-use commitment still apply?",
+    "steps": "Yes. The commitment extends to all wetlands of a contracting party. Listing a site for its international importance is a separate step.",
+    "watch": "Look closely at words such as “only” in statements about conservation measures.",
+    "prompt": "What key property should wise use maintain in a wetland?",
+    "answer": "The wetland’s ecological character.",
+    "url": "https://www.ramsar.org/about/our-mission/wise-use-wetlands"
+  },
+  "Sports": {
+    "prerequisite": "Separate the sport, competition, format and year.",
+    "idea": "Record a tournament result as a dated pair of finalists. Add the host city and margin, including the unit used to describe the win.",
+    "example": "A scorecard from Ahmedabad records India winning the 2026 ICC Men’s T20 World Cup final by 96 runs. Which team finished second?",
+    "steps": "The final on 8 March paired India with New Zealand. India won, making New Zealand the runner-up.",
+    "watch": "The same stadium can host finals in different formats and years. Match all the clues.",
+    "prompt": "What was the winning margin in the 2026 ICC Men’s T20 World Cup final?",
+    "answer": "India won by 96 runs against New Zealand.",
+    "url": "https://www.icc-cricket.com/tournaments/mens-t20-world-cup-2026/news/live-india-new-zealand-chase-world-cup-glory"
+  },
+  "Art and Culture": {
+    "prerequisite": "Distinguish a site, its religious context and the art forms preserved there.",
+    "idea": "Build a three-part association. At Ajanta, connect Buddhist cave monuments with paintings and sculpture.",
+    "example": "Which site fits a description of Buddhist cave monuments with early paintings and a later phase under the Gupta period?",
+    "steps": "Ajanta fits the Buddhist setting and the presence of paintings and sculpture. UNESCO places its earliest monuments in the second and first centuries BCE and later additions in the fifth and sixth centuries CE.",
+    "watch": "A multi-period site cannot be dated by assigning every feature to its earliest phase.",
+    "prompt": "Which religious tradition is associated with the cave monuments at Ajanta?",
+    "answer": "Buddhism. Remember the association through the painted Buddhist narratives at the site.",
+    "url": "https://whc.unesco.org/en/list/242/"
+  },
+  "Personalities": {
+    "prerequisite": "Connect a researcher with a field and the phenomenon they studied.",
+    "idea": "Pair the name of a person with the subject of a primary document, such as the scientist’s own Nobel lecture.",
+    "example": "A 1930 Nobel lecture explores changes in light as it scatters. Which Indian physicist gave the lecture?",
+    "steps": "C. V. Raman delivered the lecture. The clue is the scattering of light, which ties the phenomenon to his name.",
+    "watch": "Check the date of a lecture separately from the date of the underlying discovery.",
+    "prompt": "Which physical phenomenon forms the subject of C. V. Raman’s 1930 Nobel lecture?",
+    "answer": "The scattering of light.",
+    "url": "https://www.nobelprize.org/uploads/2018/06/raman-lecture.pdf#page=1"
+  },
+  "International Organisations": {
+    "prerequisite": "Distinguish an organisation from the bodies that operate within it.",
+    "idea": "For an international body, record the total seats, the types of membership and the authority that selects members.",
+    "example": "The UN Security Council has 15 seats and five permanent members. How many seats have elected members?",
+    "steps": "Subtract the five permanent seats from 15. The other ten members are elected by the General Assembly for two-year terms.",
+    "watch": "Do not confuse the body holding the election with the body whose seats are filled.",
+    "prompt": "Who elects the non-permanent members of the UN Security Council, and for how long?",
+    "answer": "The UN General Assembly elects them for two-year terms.",
+    "url": "https://main.un.org/securitycouncil/en/content/current-members"
+  }
+}

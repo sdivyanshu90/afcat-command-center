@@ -55,3 +55,12 @@ export function duration(seconds:number) {
 export const taskPractice=(t:Task):Partial<Practice>=>({
   subject:t.subject,topic:t.topic,count:t.questions||1,difficulty:t.difficulty
 });
+
+export const guidePath=(subject:Subject,topic:string)=>'curriculum/'+subject+'/'+encodeURIComponent(topic);
+export const studyTask=(t:Task)=>t.route==='practice' && t.id!=='practice' && !!t.topic;
+export function openTask(t:Task,profile:Profile,practice:(settings:Partial<Practice>)=>void,go:(path:string)=>void) {
+  if(studyTask(t))go(guidePath(t.subject,t.topic));
+  else if(t.route==='practice')practice(taskPractice(t));
+  else if(t.route==='revision' && profile.scope==='priority')go('revision/'+profile.priority);
+  else go(t.route);
+}
