@@ -48,7 +48,7 @@ function RecallCards({data}:{data:Dash}) {
   const cards=[
     {prompt:'Which constitutional remedy can be invoked directly in the Supreme Court to enforce fundamental rights?',answer:'Article 32 guarantees the right to move the Supreme Court for enforcement of fundamental rights.',url:'https://www.legislative.gov.in/static/uploads/2025/08/b9a933fb88c0a5afba254256bc55a3f0.pdf'},
     {prompt:'What is the raw marks change between leaving a question blank and answering it correctly?',answer:'Three marks. A blank earns zero and a correct answer earns three.',url:data.research.notification},
-    ...data.research.affairs.map(fact=>({prompt:'Recall a key fact about '+fact.title+'.',answer:fact.summary,url:fact.url}))
+    ...data.research.affairs.map(fact=>({prompt:fact.prompt??'Recall a key fact about '+fact.title+'.',answer:fact.summary,url:fact.url}))
   ];
   const card=cards[index];
   return <div className="card panel narrow-panel"><h2>Quick recall cards</h2><p>{card.prompt}</p>{revealed&&<div className="explanation"><p>{card.answer}</p><a href={card.url}>Reference</a></div>}<div className="actions"><button className="secondary" onClick={()=>setRevealed(!revealed)}>{revealed?'Hide answer':'Reveal answer'}</button><button className="text-button" onClick={()=>{setIndex((index+1)%cards.length);setRevealed(false);}}>Next card</button></div></div>;
@@ -126,8 +126,34 @@ export function Papers({data:d,practice,start}:{data:Dash;practice:()=>void;star
 export function CurrentAffairs({data:d}:{data:Dash}) {
   const [category,setCategory]=useState(''),[month,setMonth]=useState(''),[day,setDay]=useState('');
   const categories=['Defence','Science and Technology','International Affairs','National Events','Appointments','Awards and Sports'];
-  const rows=d.research.affairs.filter(x=>(!category||x.category===category)&&(!month||x.event.startsWith(month))&&(!day||x.event===day)).sort((a,b)=>b.event.localeCompare(a.event));
-  return <><Section title="Current Affairs" desc="Dated revision notes with primary-source references."/><div className="card panel"><div className="form-grid archive-filters"><label>Category<select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label><label>Event month<input type="month" value={month} onChange={e=>setMonth(e.target.value)}/></label><label>Event day<input type="date" value={day} onChange={e=>setDay(e.target.value)}/></label></div>{rows.length?rows.map(r=><article className="source-row" key={r.title}><div><span className="pill">{r.category}</span><h3>{r.title}</h3><p>{r.summary}</p><small>Event {fmtDate(r.event)} · Published {fmtDate(r.published)} · Checked {fmtDate(r.verified)}</small></div><a className="secondary" href={r.url}>Read source</a></article>):<Empty title="No articles in this view" text="Clear a date or category to view the available notes."/>}</div></>;
+  const [query,setQuery]=useState(''),[recall,setRecall]=useState(false);
+  const rows=d.research.affairs.filter(x=>(!category||x.category===category)&&(!month||x.event.startsWith(month))&&
+    (!day||x.event===day)&&[x.title,x.summary,x.prompt].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+    .sort((a,b)=>b.event.localeCompare(a.event));
+  return <>
+    <Section title="Current Affairs" desc="Dated revision notes with primary sources. Check the event date before using a fact in a current context.">
+      <button className="secondary" aria-pressed={recall} onClick={()=>setRecall(!recall)}>{recall?'Read notes':'Practise recall'}</button>
+    </Section>
+    <div className="card panel">
+      <label>Find a note<input type="search" placeholder="Search events, organisations and people" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+      <div className="form-grid archive-filters">
+        <label>Category<select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
+        <label>Event month<input type="month" value={month} onChange={e=>{setMonth(e.target.value);setDay('');}}/></label>
+        <label>Event day<input type="date" value={day} onChange={e=>{setDay(e.target.value);setMonth('');}}/></label>
+      </div>
+      <div className="actions"><span role="status">{rows.length} of {d.research.affairs.length} notes</span>
+        {(query||category||month||day)&&<button className="text-button" onClick={()=>{setCategory('');setMonth('');setDay('');setQuery('');}}>Clear filters</button>}
+      </div>
+      {!rows.length?<Empty title="No articles in this view" text="Clear the filters to view all available notes."/>:rows.map(r=>
+        <article className="source-row" key={r.url+r.title}>
+          <div><span className="pill">{r.category}</span>
+            {recall?<details className="lesson"><summary>{r.prompt??'Recall a key fact about '+r.title+'.'}</summary><p>{r.summary}</p></details>:
+              <><h3>{r.title}</h3><p>{r.summary}</p></>}
+            <small>Event {fmtDate(r.event)} · Published {fmtDate(r.published)} · Checked {fmtDate(r.verified)}</small></div>
+          <a className="secondary" href={r.url} target="_blank" rel="noreferrer">Read source</a>
+        </article>)}
+    </div>
+  </>;
 }
 export function Mocks({data:d,start,open}:{data:Dash;start:(p:Practice)=>Promise<void>;open:(id:string)=>void}) {
   const [error,setError]=useState(''),[busy,setBusy]=useState(false),[counts,setCounts]=useState<Record<string,number>|null>(null);

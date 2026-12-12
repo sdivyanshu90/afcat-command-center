@@ -1,3 +1,4 @@
+import { validateAffair, installAffairsSql, affair } from '../shared/affairs.mjs';
 import { dateKey } from '../shared/calendar.mjs';
 import { candidates, savePlan, selection, sessionPlan } from '../shared/selection.mjs';
 import { dashboardQueries, dashboardView } from '../shared/dashboard.mjs';
@@ -16,6 +17,13 @@ const read = name => JSON.parse(readFileSync(new URL('../data/' + name + '.json'
 export const research = read('research');
 research.papers.push(...read('historical'),...read('historical-early'));
 research.analysis=read('exam-analysis');
+research.affairs.push(...read('affairs-2026-12'));
+const affairSeeds=research.affairs.map(entry=>[
+  'note-'+digestForNote(entry),JSON.stringify(affair.parse(entry))
+]);
+function digestForNote(entry) {
+  return createHash('sha256').update(entry.event+'|'+entry.url).digest('hex').slice(0,24);
+}
 export const taxonomy = read('curriculum');
 export const subjects = { ga:'General Awareness', en:'Verbal Ability in English', num:'Numerical Ability', rea:'Reasoning and Military Aptitude' };
 const classifications = ['OFFICIAL_PREVIOUS_YEAR','OFFICIAL_MODEL','LICENSED_PREVIOUS_YEAR','MEMORY_BASED_RECONSTRUCTION','ORIGINAL_AFCAT_STYLE','TREND_INFORMED_PRACTICE'];
@@ -90,8 +98,8 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
       try { items=read(file); } catch(error) { if(error.code==='ENOENT') continue; throw error; }
       for(const [i,item] of items.entries()) saveQuestion(item,{id:file+'-'+(i+1),state:'published',actor:'starter-content'});
     }
-    for(const entry of research.affairs) run('INSERT INTO affairs VALUES(?,?)',randomUUID(),encode(entry));
   });
+  run(installAffairsSql,encode(affairSeeds));
   for(const pack of installPacks?questionPacks:[]) {
     if(get('SELECT id FROM content_packs WHERE id=?',pack.id)) continue;
     tx(()=>{
@@ -397,8 +405,7 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
       return {version:version+1};
     });
     if(action==='affair') return tx(()=>{
-      const entry=z.object({title:short,category:z.enum(['Defence','Science and Technology','International Affairs','National Events','Appointments','Awards and Sports']),event:z.string().date(),published:z.string().date(),verified:z.string().date(),summary:z.string().trim().min(12).max(3000),url:httpUrl}).parse(input);
-      if(entry.verified<entry.published || entry.verified>dateKey(clock())) fail(400,'Check the source and verification dates.');
+      const entry=validateAffair(input,dateKey(clock()));
       const id=randomUUID();run('INSERT INTO affairs VALUES(?,?)',id,encode(entry));audit(user.id,id,'current-affairs');return {id};
     });
     if(action==='resolve') return tx(()=>{

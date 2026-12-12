@@ -1,3 +1,4 @@
+import { validateAffair } from '../shared/affairs.mjs';
 import { dateKey } from '../shared/calendar.mjs';
 import { candidates, savePlan, selection, sessionPlan } from '../shared/selection.mjs';
 import { dashboardQueries, dashboardView } from '../shared/dashboard.mjs';
@@ -409,8 +410,7 @@ export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,a
       return {version:version+1};
     });
     if(action==='affair') return tx(async ()=>{
-      const entry=z.object({title:short,category:z.enum(['Defence','Science and Technology','International Affairs','National Events','Appointments','Awards and Sports']),event:z.string().date(),published:z.string().date(),verified:z.string().date(),summary:z.string().trim().min(12).max(3000),url:httpUrl}).parse(input);
-      if(entry.verified<entry.published || entry.verified>dateKey(clock())) fail(400,'Check the source and verification dates.');
+      const entry=validateAffair(input,dateKey(clock()));
       const id=randomUUID();run('INSERT INTO affairs VALUES(?,?)',id,encode(entry));audit(user.id,id,'current-affairs');return {id};
     });
     if(action==='resolve') return tx(async ()=>{

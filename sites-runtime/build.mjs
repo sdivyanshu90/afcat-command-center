@@ -29,10 +29,11 @@ function appendChunks(group) {
 // Preserve the first release's exact chunk boundaries so a redeploy only installs the new cohort.
 appendChunks(initialRows);
 appendChunks(secondRows);
+const affairs=db.prepare('SELECT id,body FROM affairs ORDER BY id').all().map(row=>Object.values(row));
 const seedSummary={
   blueprint:JSON.parse(db.prepare('SELECT body FROM blueprints WHERE version=1').get().body),
   created:Date.parse('2026-11-25T00:00:00Z'),
-  affairs:db.prepare('SELECT id,body FROM affairs').all().map(row=>Object.values(row))
+  affairs,affairsVersion:'affairs-'+createHash('sha256').update(JSON.stringify(affairs)).digest('hex')
 };
 db.close();
 rmSync(scratchDirectory,{recursive:true,force:true});

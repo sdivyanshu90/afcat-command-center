@@ -62,6 +62,7 @@ test('Worker boots a fresh database, loads all practice packs and preserves asse
   assert.equal(response.status,200);
   const data=await response.json();
   assert.equal(data.count,17083);
+  assert.equal(data.research.affairs.length,20);
   assert.equal(data.research.analysis.officialItems,200);
   assert.equal(new Set(data.research.papers.filter(paper=>paper.year).map(paper=>paper.year+':'+paper.cycle)).size,32);
   for(const subject of ['ga','en','num','rea']){
@@ -151,7 +152,11 @@ test('Sites catalogue upgrade keeps the deployed chunks and in-progress attempts
   assert.equal(oldChunks.length,priorCount===9570?22:39);
   migrate(sql,migrations.slice(2));
 
-  assert.equal((await ready(worker,token)).count,17083);
+  const current=await ready(worker,token);
+  assert.equal(current.count,17083);
+  assert.equal(current.research.affairs.length,20);
+  assert.equal((await ready(worker,token)).research.affairs.length,20);
+  assert.equal(sql.prepare('SELECT COUNT(DISTINCT body) AS n FROM affairs').get().n,20);
   const upgradedChunks=new Set(sql.prepare('SELECT id FROM catalog_chunks').all().map(row=>row.id));
   assert.equal(upgradedChunks.size,39);
   assert.ok(oldChunks.every(id=>upgradedChunks.has(id)));

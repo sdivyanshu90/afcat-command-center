@@ -9,7 +9,7 @@ export type Task = {id:string;key:string;difficulty:string;title:string;topic:st
 export type Topic = [string,string,string,'high'|'medium'|'supporting'];
 export type TopicStats = {subject:Subject;topic:string;attempts:number;accuracy:number;seconds:number;correct:number;incorrect:number};
 export type Blueprint = {label:string;date:string;duration:number;count:number;correct:number;wrong:number;blank:number;split:Record<Subject,number>;version:number};
-export type Affair = {title:string;category:string;event:string;published:string;verified:string;summary:string;url:string};
+export type Affair = {title:string;prompt?:string;category:string;event:string;published:string;verified:string;summary:string;url:string};
 export type Paper = {title:string;type:string;publisher:string;year:number|null;cycle:string|null;complete:string;key:string|null;url:string;rights:string;verified?:string};
 export type ExamAnalysis = {
   firstYear:number; lastYear:number; firstSitting:string; inceptionNote:string; inceptionSource:string; inceptionCorroboration:string;

@@ -310,3 +310,28 @@ test('retries use a completed attempt and daily challenges reset on schedule',as
   const {checkRetries}=await import('./study-workflows.mjs');
   await checkRetries({call:use,another:(action,args)=>store.api(action,args,token),advance});
 });
+
+test('current affairs are dated, sourced, and installed once on old databases',async t=>{
+  const {validateAffair}=await import('../shared/affairs.mjs');
+  const folder=mkdtempSync(join(tmpdir(),'afcat-news-'));
+  const file=join(folder,'old.sqlite');
+  t.after(()=>rmSync(folder,{recursive:true,force:true}));
+  const open=()=>createStore(file,{installPacks:false});
+  const first=open();
+  const notes=first.api('dashboard').research.affairs;
+  assert.equal(notes.length,20);
+  assert.equal(new Set(notes.map(n=>n.category)).size,6);
+  for(const note of notes)assert.deepEqual(validateAffair(note,'2026-12-12'),note);
+  assert.throws(()=>validateAffair({...notes[0],event:'2030-01-01'},'2026-12-12'),/Check the event/);
+  first.close();
+  const db=new DatabaseSync(file);
+  db.exec("DELETE FROM affairs WHERE body->>'prompt' IS NOT NULL");
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM affairs').get().n,3);
+  db.exec("UPDATE affairs SET id='older-'||id");
+  db.close();
+  for(let i=0;i<2;i++){
+    const upgraded=open();
+    assert.deepEqual(upgraded.api('dashboard').research.affairs,notes);
+    upgraded.close();
+  }
+});
