@@ -145,6 +145,7 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
     const {email,password,name}=z.object({email:z.string().trim().toLowerCase().email().max(200),password:z.string().min(action==='signup'?10:1).max(128),name:z.string().trim().min(1).max(60).optional()}).parse(input);
     if(email.endsWith('@guest.invalid')) fail(400,'Choose a different email address.');
     if(action==='signup') {
+      if(email==='admin@afcat.local') fail(400,'Choose a different email address.');
       if(get('SELECT id FROM users WHERE email=?',email)) fail(409,'An account already uses that email.');
       const old=user?.email.endsWith('@guest.invalid') ? user : null;
       const id=old?.id ?? randomUUID();

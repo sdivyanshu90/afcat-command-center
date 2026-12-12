@@ -70,6 +70,7 @@ test('signup preserves guest progress, onboarding drives GK plan, Polity practic
 });
 test('a first-time user can create an account without a guest cookie',t=>{
   const {store}=fixture(t);
+  assert.throws(()=>store.api('signup',{email:'admin@afcat.local',password:'a student passphrase'}),/different email/);
   const session=store.api('signup',{email:'new@example.test',password:'new student secret',name:'First-time student'});
   assert.equal(store.api('dashboard',{},session.cookie).profile.name,'First-time student');
 });

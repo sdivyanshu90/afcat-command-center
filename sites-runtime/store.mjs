@@ -67,7 +67,7 @@ const projectQuestion = (q,show,learning) => {
 };
 
 export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,aiModel='gpt-4.1-mini'}={}) {
-  const {get,all,run,tx}=repository(database);
+  const {get,all,run,tx,learnerTx}=repository(database);
   function audit(actor,entity,action,notes='') { run('INSERT INTO editorial_log(actor,entity,action,notes,created) VALUES(?,?,?,?,?)',actor,entity,action,notes,clock()); }
   async function saveQuestion(raw, {id=randomUUID(),version=1,state='draft',actor='seed'}={}) {
     const q=question.parse(raw);
@@ -95,14 +95,14 @@ export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,a
   async function auth(action,input,token,ip) {
     let user=(await userFor(token));
     if(action==='logout'){
-      if(token) await tx(async()=>run('DELETE FROM auth WHERE token=?',await digest(token)));
+      if(token && user) await learnerTx(user.id,async()=>run('DELETE FROM auth WHERE token=?',await digest(token)));
       return {cookie:'',value:{ok:true}};
     }
     if(action==='guest' && user) return {value:{ok:true}};
     (await limit('auth:'+ip,25,600_000));
     if(action==='guest') {
       const id=randomUUID();
-      return tx(async()=>{
+      return learnerTx(id,async()=>{
         run('INSERT INTO users VALUES(?,?,?,?,?)',id,id+'@guest.invalid','','student',encode(defaults));
         return {cookie:(await issue(id)),value:{ok:true}};
       });
@@ -114,14 +114,21 @@ export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,a
       const old=user?.email.endsWith('@guest.invalid') ? user : null;
       const id=old?.id ?? randomUUID();
       const hash=await passwordHash(password);
-      return tx(async ()=>{
-        if(await get('SELECT id FROM users WHERE email=?',email)) fail(409,'An account already uses that email.');
-        if(old && (await userFor(token))?.email!==old.email) fail(409,'This guest account was already upgraded.');
-        if(old) run('UPDATE users SET email=?,password=?,profile=? WHERE id=?',email,hash,encode({...decode(old.profile),name:name??'Cadet'}),id);
-        else run('INSERT INTO users VALUES(?,?,?,?,?)',id,email,hash,'student',encode({...defaults,name:name??'Cadet'}));
-        if(old) run('DELETE FROM auth WHERE user_id=?',id);
-        return {cookie:(await issue(id)),value:{ok:true}};
-      });
+      try {
+        return await learnerTx(id,async ()=>{
+          const guest=old?await userFor(token):null;
+          if(old && guest?.email!==old.email) fail(409,'This guest account was already upgraded.');
+          if(guest) {
+            run('UPDATE users SET email=?,password=?,profile=? WHERE id=?',email,hash,encode({...decode(guest.profile),name:name??'Cadet'}),id);
+            run('DELETE FROM auth WHERE user_id=?',id);
+          } else run('INSERT INTO users VALUES(?,?,?,?,?)',id,email,hash,'student',encode({...defaults,name:name??'Cadet'}));
+          return {cookie:(await issue(id)),value:{ok:true}};
+        });
+      } catch(error) {
+        // Email uniqueness spans learners and is enforced by the database.
+        if(/UNIQUE constraint failed: users\.email/i.test(String(error))) fail(409,'An account already uses that email.');
+        throw error;
+      }
     }
     user=(await get('SELECT * FROM users WHERE email=?',email));
     if(!user && adminPassword?.length>=14 && email==='admin@afcat.local' && await samePassword(password,await passwordHash(adminPassword))) {
@@ -131,7 +138,7 @@ export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,a
     }
     const valid=(await samePassword(password,user?.password || '00000000000000000000000000000000:'+'0'.repeat(128)));
     if(!user || !valid) fail(401,'Email or password is incorrect.');
-    return tx(async()=>{
+    return learnerTx(user.id,async()=>{
       if(token) run('DELETE FROM auth WHERE token=?',await digest(token));
       return {cookie:(await issue(user.id)),value:{ok:true}};
     });
@@ -186,7 +193,7 @@ export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,a
   async function expire(user) {
     if(!user) return;
     const due=await all('SELECT id FROM sessions WHERE user_id=? AND finished IS NULL AND deadline<=? ORDER BY deadline LIMIT 5',user.id,clock());
-    for(const {id} of due) await tx(async ()=>(await sessionRow(user,id)));
+    for(const {id} of due) await learnerTx(user.id,async ()=>(await sessionRow(user,id)));
   }
   async function sessionRow(user,id) {
     const row=(await get('SELECT * FROM sessions WHERE id=? AND user_id=?',id,user.id));
@@ -477,7 +484,7 @@ export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,a
     return fallback;
   }
   async function load(user,id) {
-    const row=await tx(async ()=>(await sessionRow(user,id)));
+    const row=await learnerTx(user.id,async ()=>(await sessionRow(user,id)));
     return (await readSession(user,row));
   }
   async function api(action,input={},token='',ip='local') {
@@ -505,12 +512,12 @@ export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,a
     if(action==='notebook') return pageResult(await all(...notebookQuery(input,user.id)));
     if(action==='activity') {
       const {id,index,visible}=activitySchema.parse(input), now=clock();
-      await tx(()=>run(activitySql,now,Number(visible),now,id,index,user.id,now));
+      await learnerTx(user.id,()=>run(activitySql,now,Number(visible),now,id,index,user.id,now));
       return {ok:true};
     }
     if(action==='annotate') {
       const {questionId,reason,note}=annotation.parse(input);
-      return tx(async ()=>{
+      return learnerTx(user.id,async ()=>{
         if(!(await get('SELECT 1 FROM revision WHERE user_id=? AND question_id=?',user.id,questionId))) fail(404,'Mistake not found.');
         run('INSERT INTO mistake_notes VALUES(?,?,?,?) ON CONFLICT(user_id,question_id) DO UPDATE SET reason=excluded.reason,note=excluded.note',user.id,questionId,reason,note);
         return {ok:true};
@@ -519,24 +526,24 @@ export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,a
     if(action==='mentor') return mentor(user,input);
     if(action==='profile') {
       const profile=profileSchema.parse(input);
-      await tx(async ()=>run('UPDATE users SET profile=? WHERE id=?',encode(profile),user.id));
+      await learnerTx(user.id,async ()=>run('UPDATE users SET profile=? WHERE id=?',encode(profile),user.id));
       return {ok:true};
     }
     if(action==='task') {
       const {id,done}=z.object({id:z.enum(['core','secondary','current','practice','revision']),done:z.boolean()}).parse(input);
       const sql=done?'INSERT OR IGNORE INTO daily VALUES(?,?,?)':'DELETE FROM daily WHERE user_id=? AND day=? AND task=?';
-      await tx(async ()=>run(sql,user.id,dateKey(clock()),id));return {ok:true};
+      await learnerTx(user.id,async ()=>run(sql,user.id,dateKey(clock()),id));return {ok:true};
     }
-    if(action==='start') return load(user,await tx(async ()=>start(user,input)));
-    if(action==='session') return tx(async ()=>{
+    if(action==='start') return load(user,await learnerTx(user.id,async ()=>start(user,input)));
+    if(action==='session') return learnerTx(user.id,async ()=>{
       const row=(await sessionRow(user,short.parse(input.id)));
       if(row.finished===null) run('UPDATE session_items SET started_view=COALESCE(started_view,?) WHERE session_id=? AND position=?',clock(),row.id,row.position);
       return (await readSession(user,row));
     });
-    if(action==='answer') return load(user,await tx(async ()=>updateSession(user,input)));
+    if(action==='answer') return load(user,await learnerTx(user.id,async ()=>updateSession(user,input)));
     if(action==='report') {
       const {id,index,message}=z.object({id:short,index:z.number().int().min(0).max(99),message:z.string().trim().min(8).max(1000)}).parse(input);
-      return tx(async ()=>{
+      return learnerTx(user.id,async ()=>{
         const row=(await sessionRow(user,id));
         const item=(await get('SELECT * FROM session_items WHERE session_id=? AND position=?',id,index));
         if(!item || (!item.locked && row.finished===null)) fail(403,'Finish reviewing the question before reporting it.');

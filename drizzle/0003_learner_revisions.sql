@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS learner_revisions (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  revision INTEGER NOT NULL
+);

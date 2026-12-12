@@ -5,16 +5,27 @@ import { readFileSync, readdirSync } from 'node:fs';
 import worker from '../dist/server/index.js';
 import { createWorkerStore } from '../sites-runtime/store.mjs';
 
-function d1Fixture(){
+const migrations=JSON.parse(readFileSync(new URL('../drizzle/meta/_journal.json',import.meta.url),'utf8')).entries;
+function migrate(sql,entries){
+  for(const {tag} of entries) {
+    const file=readFileSync(new URL('../drizzle/'+tag+'.sql',import.meta.url),'utf8');
+    for (const statement of file.split('--> statement-breakpoint')) sql.exec(statement);
+  }
+}
+function d1Fixture({through=migrations.length,readDelay=0}={}){
   const sql=new DatabaseSync(':memory:');
   sql.exec('PRAGMA foreign_keys=ON');
-  for(const migration of ['0000_core','0001_catalog_guard','0002_study']) sql.exec(readFileSync(new URL('../drizzle/'+migration+'.sql',import.meta.url),'utf8'));
+  migrate(sql,migrations.slice(0,through));
   const d1={
     withSession(){return this;},
     prepare(query){
       const statement=sql.prepare(query);
       function bind(...params){
-        return {bind,first:async()=>statement.get(...params)??null,all:async()=>({results:statement.all(...params)}),commit:()=>statement.run(...params)};
+        const delay=()=>new Promise(resolve=>setTimeout(resolve,readDelay));
+        return {bind,
+          first:async()=>{if(readDelay)await delay();return statement.get(...params)??null;},
+          all:async()=>{if(readDelay)await delay();return {results:statement.all(...params)};},
+          commit:()=>statement.run(...params)};
       }
       return bind();
     },
@@ -106,7 +117,7 @@ test('Worker boots a fresh database, loads all practice packs and preserves asse
 test('Sites catalogue upgrade keeps the deployed chunks and in-progress attempts', {
   skip: !process.env.AFCAT_BASELINE_SITE_WORKER
 }, async t=>{
-  const {sql,d1}=d1Fixture();
+  const {sql,d1}=d1Fixture({through:2});
   t.after(()=>sql.close());
   const {default:baseline}=await import(process.env.AFCAT_BASELINE_SITE_WORKER);
   const env={DB:d1,APP_ORIGIN:origin};
@@ -119,7 +130,8 @@ test('Sites catalogue upgrade keeps the deployed chunks and in-progress attempts
     }
     assert.fail('Catalogue did not finish installing');
   }
-  assert.equal((await ready(baseline)).count,9570);
+  const priorCount=(await ready(baseline)).count;
+  assert.ok([9570,17083].includes(priorCount));
   const guest=await baseline.fetch(request('guest'),env);
   const token=guest.headers.get('Set-Cookie').match(/afcat_sid=([^;]+)/)[1];
   const started=await (await baseline.fetch(request('start',{mode:'mock'},token),env)).json();
@@ -127,7 +139,8 @@ test('Sites catalogue upgrade keeps the deployed chunks and in-progress attempts
   const saved=await baseline.fetch(request('answer',{id:started.id,index:0,kind:'select',value:1},token),env);
   assert.equal(saved.status,200);
   const oldChunks=sql.prepare('SELECT id FROM catalog_chunks ORDER BY id').all().map(row=>row.id);
-  assert.equal(oldChunks.length,22);
+  assert.equal(oldChunks.length,priorCount===9570?22:39);
+  migrate(sql,migrations.slice(2));
 
   assert.equal((await ready(worker,token)).count,17083);
   const upgradedChunks=new Set(sql.prepare('SELECT id FROM catalog_chunks').all().map(row=>row.id));
@@ -138,4 +151,37 @@ test('Sites catalogue upgrade keeps the deployed chunks and in-progress attempts
   assert.deepEqual(restored.questions.map(q=>[q.id,q.version,q.options]),started.questions.map(q=>[q.id,q.version,q.options]));
   assert.equal(restored.questions[0].selected,1);
   assert.equal(restored.questions[0].answer,undefined);
+});
+
+test('Eight learners save independently even when database reads overlap',async t=>{
+  const {sql,d1}=d1Fixture({readDelay:1});
+  t.after(()=>sql.close());
+  for(let i=0;i<20;i++){
+    const response=await worker.fetch(request('dashboard'),{DB:d1});
+    if(response.status!==503){assert.equal(response.status,200);break;}
+  }
+  const call=(action,args,token)=>createWorkerStore(d1).api(action,args,token);
+  const sharedBefore=sql.prepare('SELECT revision FROM worker_revision WHERE id=1').get().revision;
+  const learners=await Promise.all(Array.from({length:8},async()=>{
+    const token=(await call('guest')).cookie;
+    const {id}=await call('start',{subject:'ga',topic:'Indian Polity',count:2},token);
+    return {token,id};
+  }));
+  await Promise.all(learners.map(async(learner,i)=>{
+    const signup=await call('signup',{email:'student-'+i+'@example.test',password:'student test passphrase'},learner.token);
+    learner.token=signup.cookie;
+  }));
+  for (let round=0;round<3;round++){
+    const saved=await Promise.all(learners.map(({token,id},i)=>call('answer',
+      {id,index:0,kind:'select',value:(i+round)%4},token)));
+    saved.forEach((session,i)=>assert.equal(session.questions[0].selected,(i+round)%4));
+  }
+  assert.equal(sql.prepare('SELECT COUNT(*) n FROM session_items WHERE selected IS NOT NULL').get().n,8);
+  assert.equal(sql.prepare('SELECT revision FROM worker_revision WHERE id=1').get().revision,sharedBefore);
+  assert.equal(sql.prepare('SELECT COUNT(*) n FROM learner_revisions').get().n,8);
+  const duplicates=await Promise.allSettled([0,1].map(()=>call('signup',{
+    email:'same@example.test',password:'student test passphrase'
+  })));
+  assert.deepEqual(duplicates.map(r=>r.status==='fulfilled'?200:r.reason.status).sort(),[200,409]);
+  assert.equal(sql.prepare('SELECT COUNT(*) n FROM users').get().n,9);
 });
