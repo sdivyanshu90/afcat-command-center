@@ -48,6 +48,20 @@ test('Node public output contains only the browser entry point and assets',()=>{
   for(const asset of readdirSync(new URL('assets/',root)))assert.match(asset,/^index-[\w-]+\.(js|css)$/);
 });
 
+test('the embedded browser entry matches the build and contains one React runtime',async()=>{
+  const html=await (await worker.fetch(new Request(origin),{})).text();
+  const path=html.match(/<script[^>]*src="(\/assets\/index-[\w-]+\.js)"/)?.[1];
+  assert.ok(path,'The Worker must serve the browser entry.');
+  const response=await worker.fetch(new Request(origin+path),{});
+  assert.equal(response.status,200);
+  const js=await response.text();
+  assert.equal(js,readFileSync(new URL('../dist/client'+path,import.meta.url),'utf8'));
+  // React 18 preserves this license banner for each bundled runtime. A
+  // second copy breaks hook dispatch even though the Worker API still boots.
+  assert.equal(js.match(/\* react\.production\.min\.js\b/g)?.length,1,
+    'Expected one React 18 runtime in the Worker browser entry.');
+});
+
 test('Worker boots a fresh database, loads all practice packs and preserves assessment invariants',async t=>{
   const {sql,d1}=d1Fixture();
   t.after(()=>sql.close());

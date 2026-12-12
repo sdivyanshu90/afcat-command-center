@@ -143,7 +143,7 @@ Ship the checked-in D1 schema in `drizzle/` with the Worker. The local integrati
 
 ### Release checks for the Sites Worker
 
-`npm run test:sites` exercises the D1 adapter. Set `AFCAT_BASELINE_SITE_WORKER` to an absolute path to the previous compiled Worker to include the upgrade test. The fixture checks a pre-study schema, preservation of existing catalogue chunks and active attempts, and installation of new notes exactly once. A separate test runs eight learners with overlapping database reads. Publication uses a shared catalogue revision and each learner has a separate revision for saves.
+`npm run test:sites` exercises the D1 adapter and verifies that the embedded browser entry matches the build and uses one React runtime. Run the browser flow against the final packaged Worker as well. Linked dependency trees can change how a bundler resolves React. Set `AFCAT_BASELINE_SITE_WORKER` to an absolute path to the previous compiled Worker to include the upgrade test. The fixture checks a pre-study schema, preservation of existing catalogue chunks and active attempts, and installation of new notes exactly once. A separate test runs eight learners with overlapping database reads. Publication uses a shared catalogue revision and each learner has a separate revision for saves.
 
 The optional workerd test runs the compiled bundle on a disposable Miniflare database. On Linux, install the extra test packages in a temporary directory and run the following from the project root after building. Omit `--browser` if Chromium and Python Playwright are unavailable.
 
