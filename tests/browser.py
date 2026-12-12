@@ -89,6 +89,15 @@ with sync_playwright() as playwright:
         nav.get_by_role("button", name=group, exact=True).click()
         nav.get_by_role("link", name=re.compile("^" + re.escape(label))).click()
 
+    # Personal collections should explain how to start, without an unusable form.
+    for target, title in [("Bookmarks", "Save a question for later"), ("Mistake Notebook", "No missed questions to retry")]:
+        navigate(target)
+        expect(page.get_by_role("heading", name=title)).to_be_visible()
+        expect(page.get_by_role("button", name="Start session", exact=True)).to_have_count(0)
+        page.get_by_role("button", name="Start practice").click()
+        expect(page.get_by_role("button", name=re.compile("^Mixed subjects"))).to_have_attribute("aria-pressed", "true")
+        page.get_by_role("link", name="Today", exact=True).click()
+
     # Disclosure controls work with a keyboard, including while signed out.
     nav = page.get_by_role("navigation", name="Main navigation")
     expect(nav.get_by_role("link", name="Today")).to_have_attribute("aria-current", "page")

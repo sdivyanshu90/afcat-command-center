@@ -25,7 +25,7 @@ export function Mentor({data:d,selected,practice}:{data:Dash;selected?:{id:strin
   const optional=d.mentorAvailable && intent!=='next';
   return <>
     <Section title="AFCAT AI Mentor" desc="Review a checked answer, understand the method or choose your next drill."/>
-    {!sessions.length&&!selected?<Empty title="Complete a question first" text="Open the mentor from an answer explanation or return after submitting a session.">
+    {!sessions.length&&!selected?<Empty mark="compass" title="Start with a question" text="Check an answer in learning mode and choose Ask mentor. You can also come back here to review a submitted session.">
       <button className="primary" onClick={()=>practice({})}>Start practice</button></Empty>:
       <div className="card panel narrow-panel">
         <h2>Review a question</h2>

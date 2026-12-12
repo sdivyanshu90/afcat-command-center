@@ -45,13 +45,13 @@ function request(action,payload={},token='',requestOrigin=origin){
 test('Node public output contains only the browser entry point and assets',()=>{
   const root=new URL('../dist/client/',import.meta.url);
   assert.deepEqual(readdirSync(root).sort(),['assets','dm-sans-license.txt','index.html','wing.svg']);
-  for(const asset of readdirSync(new URL('assets/',root)))assert.match(asset,/^(?:index-[\w-]+\.(js|css)|dm-sans-[\w-]+\.woff2|(?:summit(?:-night)?(?:-mobile)?|study-marks)-[\w-]+\.webp)$/);
+  for(const asset of readdirSync(new URL('assets/',root)))assert.match(asset,/^(?:index-[\w-]+\.(js|css)|dm-sans-[\w-]+\.woff2|(?:summit(?:-night)?(?:-mobile)?|study-marks|desk-marks)-[\w-]+\.webp)$/);
 });
 
-test('the Site serves the four responsive panoramas and subject illustrations',async()=>{
+test('the Site serves the four responsive panoramas and both illustration sheets',async()=>{
   const root=new URL('../dist/client/assets/',import.meta.url);
   const art=readdirSync(root).filter(file=>file.endsWith('.webp'));
-  assert.equal(art.length,5);
+  assert.equal(art.length,6);
   for(const path of art){
     const res=await worker.fetch(new Request(origin+'/assets/'+path),{});
     assert.equal(res.headers.get('Content-Type'),'image/webp');

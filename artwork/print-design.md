@@ -4,7 +4,7 @@ The dashboard takes its visual language from illustrated aviation travel posters
 
 ## Artwork inventory
 
-Made with the built-in ChatGPT Image tool. The composition is a visual reference. Its example counts, dates and schedules are fictional and never shipped to the browser. The five illustrations in `src/art/` are the runtime assets. They were encoded as WebP after generation. The links below give each image's path and generation mode.
+Made with the built-in ChatGPT Image tool. The composition is a visual reference. Its example counts, dates and schedules are fictional and never shipped to the browser. The six illustration files in `src/art/` are the runtime assets. They were encoded as WebP after generation. The links below give each image's path and generation mode.
 
 | Image | File | Process |
 | --- | --- | --- |
@@ -14,8 +14,9 @@ Made with the built-in ChatGPT Image tool. The composition is a visual reference
 | Day panorama for phones | [`src/art/summit-mobile.webp`](../src/art/summit-mobile.webp) | Generated from the day panorama |
 | Night panorama | [`src/art/summit-night.webp`](../src/art/summit-night.webp) | Edited from the day panorama |
 | Night panorama for phones | [`src/art/summit-night-mobile.webp`](../src/art/summit-night-mobile.webp) | Edited from the phone panorama using the night panorama as a lighting reference |
+| Study tools | [`src/art/desk-marks.webp`](../src/art/desk-marks.webp) | Generated from the subject illustrations with transparency |
 
-All data, typography and controls in the product are HTML. The CSS in [dashboard.css](../src/styles/dashboard.css) chooses a single background for the current theme and width. The decorative subject illustrations use four equal quadrants in one transparent WebP. When an artwork request fails, the buttons retain their labels, the sky has a fallback colour and the page remains usable. The logo in [aviation.tsx](../src/aviation.tsx) is an original vector drawing.
+All data, typography and controls in the product are HTML. The CSS in [dashboard.css](../src/styles/dashboard.css) chooses a single background for the current theme and width. The subject and study tool illustrations each use four equal quadrants in a transparent WebP. When an artwork request fails, the buttons retain their labels, the sky has a fallback colour and the page remains usable. The logo in [aviation.tsx](../src/aviation.tsx) is an original vector drawing.
 
 ## Final prompts
 
@@ -72,4 +73,17 @@ Input image 1: edit target. Exact same ultrawide 3:1 panoramic illustration in a
 Use case: lighting-weather
 Image 1 is the edit target. Image 2 is only a color and lighting reference.
 Keep EXACTLY the same 4:3 framing, every object, layout and negative space of image 1, the nearly square mobile illustration. Convert its bright daylight into a deep midnight blue NIGHT sky to match the second image: entire top third and the entire left 40% very dark ink navy with subtle fine printer's grain, not cream paper. Cobalt blue sky behind the aircraft, few distant pinpoint stars. Full large gold MOON replacing the orange disc in the precise same position. Indigo shadow, bright moonlight on snow, silver fuselage and cloud edges, white contrail. Orange tips on nose and tail of this unarmed civilian sport plane. Keep exactly the position, orientation and size of the plane on lower right and the mountains at the very foot of image 1. The blank top and left areas must remain very dark, calm and empty. 4:3 overall aspect ratio. A vintage lithograph at blue hour. No writing, no numbers, no lettering, no added symbols, no weapons, logos, borders or UI.
+```
+
+### Study tools
+
+```text
+Use case: illustration-story
+The reference image is a sheet of 4 illustrated icons with a globe, book, calculator and cubes. Create a NEW matching set for other pages of the same printed academic guide. Use image 1 as a reference for ink lines, weight, colour, whitespace and style ONLY. The new four objects are completely different.
+Primary request: ONE SQUARE 2 by 2 grid sprite sheet on a truly transparent background. EXACTLY FOUR isolated illustrations, all with completely transparent space between, no grid lines, drop shadows, backgrounds or other decorations. Each of the four equal quadrants has exactly one vintage object centered within it, with 8% margins on all sides. They must not overlap any center line.
+TOP LEFT: a round magnetic pocket compass for navigation with a tiny brass loop on top, blue dial, a diagonal contrasting vivid orange and cream needle, bold tick marks instead of letters. Show it from slightly above so the ring is almost circular.
+TOP RIGHT: closed navy clothbound study notebook, slightly rotated, visible cream page edges and one bold vermilion red ribbon bookmark protruding from the bottom. A simple cream star emblem centered on the cover.
+BOTTOM LEFT: a folded cream broadsheet newspaper in three-quarter view tilted a little. A navy horizontal masthead bar, simple orange sunrise image box, and columns of dark navy lines suggesting stories. No actual letters.
+BOTTOM RIGHT: a vintage handheld mechanical stopwatch, almost front facing, with a round cream face, dark navy hands, a thin vermilion sweep hand and a top push button, clear bold tick marks instead of numerals.
+Style: beautiful 1950s illustrated atlas. Clear bold shapes, crisp dark navy outlines, fine stippling and hatch shadows inside objects. Limited inks navy blue, pale warm ivory, tiny vermilion highlights, matching the reference. Hand-drawn, sophisticated lithograph, readable even at small sizes. ABSOLUTELY NO text, numbers, lettering, labels, branding, extra objects or backdrop. True alpha.
 ```

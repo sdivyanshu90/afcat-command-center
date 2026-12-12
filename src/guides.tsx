@@ -48,7 +48,7 @@ export function TopicGuide({data:d,path,practice,task}:{data:Dash;path:string;pr
   const stats=d.topics.find(r=>r.subject===subject&&r.topic===name);
   return <>
     <a className="text-button guide-return" href={'#curriculum/'+subject}><BookOpen size={16} aria-hidden/> View syllabus</a>
-    <Section title={name} desc={subjectShort[subject]+' · '+(priority==='supporting'?'Supporting topic':priority==='high'?'High study priority':'Medium study priority')}/>
+    <Section mark={subject} title={name} desc={subjectShort[subject]+' · '+(priority==='supporting'?'Supporting topic':priority==='high'?'High study priority':'Medium study priority')}/>
     <div className="player-grid guide-layout">
       <article className="card panel">
         <Walkthrough guide={guides[subject][name]}/>

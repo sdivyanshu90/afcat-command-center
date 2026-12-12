@@ -4,7 +4,7 @@ import { SubjectMark } from './aviation';
 import { PracticeGuide } from './guides';
 import { SessionHistory } from './progress';
 import { api, ids, subjectShort, duration, reviewLabel, type Dash, type Practice, type Subject } from './types';
-import { Section } from './ui';
+import { Section, Empty } from './ui';
 
 export const defaultPractice:Practice={mode:'learn',subject:'',topic:'',subtopic:'',difficulty:'',filter:'all',count:10};
 function SubjectSelector({data,value,examCounts,examStyle,select}:{
@@ -46,7 +46,7 @@ function SuggestedTopics({data,subject,choose}:{data:Dash;subject:string;choose:
   </div>;
 }
 
-export function PracticePage({data,initial,start,kind='practice'}:{data:Dash;initial:Partial<Practice>;start:(options:Practice)=>Promise<void>;kind?:string}) {
+export function PracticePage({data,initial,start,browse,kind='practice'}:{data:Dash;browse?:()=>void;initial:Partial<Practice>;start:(options:Practice)=>Promise<void>;kind?:string}) {
   const [settings,setSettings]=useState<Practice>({...defaultPractice,...initial}),[count,setCount]=useState<{count:number;patterns:number;records:number}|null>(null),[patterns,setPatterns]=useState<{family:string;count:number}[]>([]),[error,setError]=useState(''),[countError,setCountError]=useState(''),[busy,setBusy]=useState(false);
   const summary=useRef<HTMLElement>(null);
   const topicRows=ids.filter(id=>!settings.subject||id===settings.subject).flatMap(id=>data.taxonomy[id]);
@@ -86,8 +86,19 @@ export function PracticePage({data,initial,start,kind='practice'}:{data:Dash;ini
   const timeLimit=duration(Math.round(settings.count*data.blueprint.duration*60/data.blueprint.count));
   const sizeText=invalid?'Check count':countError?'Check settings':!count?'Checking…':short?count.count+' available':
     settings.count+(settings.count===1?' question':' questions');
+  const personal=kind==='mistakes'||kind==='bookmarks';
+  const isBookmark=kind==='bookmarks';
+  if(personal&&!subject&&!topic&&!subtopic&&!difficulty&&!countError&&(!count||!count.count))return <>
+    <Section title={title[kind]}/>
+    {!count?<p role="status">Checking your questions…</p>:
+      <Empty mark="journal" title={isBookmark?'Save a question for later':'No missed questions to retry'}
+        text={isBookmark?'Choose the bookmark beside any question. Your saved questions will be available here for another attempt.':
+          'After you submit a session, you can revisit incorrect answers here and record what went wrong.'}>
+        {browse&&<button className="primary" onClick={browse}>Start practice</button>}
+      </Empty>}
+  </>;
   return <>
-    {kind!=='revision'&&<Section title={title[kind]} desc={help[kind]}/>}
+    {kind!=='revision'&&<Section title={title[kind]} desc={help[kind]} mark={personal?'journal':undefined}/>}
     {review&&<div className="notice"><strong>{reviewLabel[review.kind]} questions from this attempt</strong>
       <p>The drill uses currently published versions. Withdrawn questions stay in the original review.</p>
       <div className="actions"><a href={'#session/'+review.id}>View original results</a>
@@ -174,7 +185,7 @@ export function Mocks({data:d,start,open}:{data:Dash;start:(p:Practice)=>Promise
   const shortage=counts?ids.filter(id=>counts[id]<d.blueprint.split[id]):[];
   const b=d.blueprint;
   return <>
-    <Section title="Full Mock Tests" desc={b.label+' · Full-length practice exam'}/>
+    <Section mark="watch" title="Full Mock Tests" desc={b.label+' · Full-length practice exam'}/>
     <div className="build-session mock-setup">
       <section aria-label="Mock exam settings">
         <dl className="mock-numbers">

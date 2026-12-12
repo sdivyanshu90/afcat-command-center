@@ -144,8 +144,8 @@ function App() {
       case 'practice':return <PracticePage key={'practice'+variant} data={data} initial={selection} start={start}/>;
       case 'examstyle':return <><PracticePage key={path} kind={path} data={data} initial={{mode:'examstyle'}} start={start}/><ExamPaperAnalysis data={data}/></>;
       case 'defence':return <PracticePage key={path} kind={path} data={data} initial={{subject:'ga',topic:'Defence',count:5}} start={start}/>;
-      case 'mistakes':return <><PracticePage key={path} kind={path} data={data} initial={{filter:'incorrect',count:1}} start={start}/><Notebook signedIn={!!data.account} practice={practice}/></>;
-      case 'bookmarks':return <PracticePage key={path} kind={path} data={data} initial={{filter:'bookmarked',count:1}} start={start}/>;
+      case 'mistakes':return <><PracticePage key={path} kind={path} data={data} initial={{filter:'incorrect',count:1}} start={start} browse={()=>practice({})}/>{data.totals.incorrect>0&&<Notebook signedIn={!!data.account} practice={practice}/>}</>;
+      case 'bookmarks':return <PracticePage key={path} kind={path} data={data} initial={{filter:'bookmarked',count:1}} start={start} browse={()=>practice({})}/>;
       case 'papers':return <Papers data={data} practice={()=>go('examstyle')} start={options=>start({...defaultPractice,...options})}/>;
       case 'affairs':return <CurrentAffairs data={data}/>;
       case 'mocks':return <Mocks data={data} start={start} open={open}/>;

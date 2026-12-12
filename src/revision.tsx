@@ -97,10 +97,10 @@ export function RevisionCenter({data,subject,start,rate,back}:{data:Dash;subject
     catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
   return <>
-    <Section title="Revision Center" desc={(subject?subjectShort[subject]:'All subjects')+' · Review mistakes and practise recall.'}>
+    <Section mark="journal" title="Revision Center" desc={(subject?subjectShort[subject]:'All subjects')+' · Review mistakes and practise recall.'}>
       {subject&&<a className="secondary" href="#revision">Show all subjects</a>}
     </Section>
-    <div className="dash-grid">
+    <div className="dash-grid revision-layout">
       <RecallCards data={data} initial={subject} rate={rate}/>
       <section className="card panel">
         <div className="panel-title"><div><h2>MCQ review schedule</h2>

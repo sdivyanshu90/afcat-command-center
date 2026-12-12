@@ -10,22 +10,27 @@ dialog.modal::backdrop{background:#0914289c}
 
 /* Keep the method, solution and recall exercise together on small screens. */
 .walkthrough{line-height:1.6;max-width:72ch;overflow-wrap:anywhere}
-.walkthrough p{color:var(--text);margin:.45rem 0 .9rem;font-size:1rem;font-weight:400}
+.walkthrough p{color:var(--text);margin:.45rem 0 .9rem;font-size:1.08rem;font-weight:440;line-height:1.72}
 .walkthrough .prerequisite{color:var(--muted);font-size:.9rem;margin:0 0 1.25rem}
-.walkthrough .worked{background:var(--soft);border-left:3px solid var(--accent);border-radius:.35rem;padding:1rem;margin:1.25rem 0}
+.walkthrough .worked{background:var(--soft);border-left:3px solid var(--signal);padding:1.15rem 1.4rem;margin:1.25rem 0}
 .walkthrough .pitfall{font-size:.9rem;margin-bottom:.25rem}
 .walkthrough summary,.practice-guide>summary{cursor:pointer;color:var(--blue);font-size:.95rem;font-weight:650;line-height:1.5;padding:.5rem 0}
 .practice-guide>summary svg{vertical-align:middle;margin-inline:.25rem}
 .practice-guide .walkthrough{margin:1rem 0}
 .walkthrough .text-button{margin-top:.75rem}
-.flashcard{margin:1rem 0;background:var(--soft);border:1px solid var(--line);border-radius:.6rem;padding:1.1rem}
-.flashcard h3{font-size:1.08rem;line-height:1.5;margin:.65rem 0}
+.flashcard{margin:1.45rem 0;background:var(--soft);border-top:3px solid var(--text);padding:var(--pad)}
+.flashcard h3{font-size:clamp(1.28rem,1.82vw,1.66rem);line-height:1.35;margin:.94rem 0 1.45rem;font-weight:735;letter-spacing:-.025em}
+.flashcard>small{font-size:.91rem;font-weight:630}
+.flashcard .actions{gap:.8rem 1.2rem}
+.revision-layout .panel-title{margin-bottom:1.05rem}
+.revision-layout .source-row+p{margin-top:1rem}
+.revision-layout .panel>p+p{margin-top:.62rem}
 .flash-answer{border-top:1px solid var(--line);margin:.9rem 0;padding:.7rem 0}
 .flash-answer p{color:var(--text)}
 .saved-rating{display:flex;align-items:center;gap:.5rem;font-size:.88rem;color:var(--success)}
 .week-summary{margin-top:1rem;display:flex;gap:.5rem 1rem;flex-wrap:wrap}
 .week-summary span{font-size:.84rem;color:var(--muted)}
-.week-summary strong{display:block;font-size:1.15rem;color:var(--text)}
+.week-summary strong{display:block;font-size:1.43rem;letter-spacing:-.04em;font-weight:845;color:var(--text)}
 .study-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.4rem;margin-top:1.1rem}
 .day-column{display:grid;justify-items:center;gap:.3rem;font-size:.88rem}
 .day-column small{font-size:.75rem}
@@ -45,9 +50,8 @@ dialog.modal::backdrop{background:#0914289c}
 @media(max-width:850px){.topic-progress{flex-wrap:wrap}.topic-progress .actions{flex-basis:100%}}
 .debrief-pace{background:var(--soft);padding:1rem;border-radius:.5rem;margin:1rem 0}
 .debrief-pace p{margin:.4rem 0;font-size:.95rem}
-.question-card{scroll-margin-top:5rem}
-.mentor-key{background:var(--soft);border-radius:.5rem;padding:1rem;overflow-wrap:anywhere}
-.mentor-key h2{font-size:1.03rem;line-height:1.5;white-space:pre-wrap}
+.mentor-key{background:var(--soft);border-top:3px solid var(--text);padding:var(--pad);overflow-wrap:anywhere}
+.mentor-key h2{font-size:1.14rem;line-height:1.52;white-space:pre-wrap}
 .mentor-key p{margin:.6rem 0;color:var(--text);line-height:1.55}
 .mentor-key summary{color:var(--blue);font-weight:650}
 .mentor-reply p{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -58,25 +62,36 @@ dialog.modal::backdrop{background:#0914289c}
 .inspect-question .pill{background:var(--well);color:var(--success)}
 
 .outlook-dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.28rem;margin:1rem 0;max-width:36rem}
-.outlook-dates button{background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:.6rem;display:grid;justify-items:center;gap:.15rem;padding:.6rem .05rem}
-.outlook-dates button[aria-pressed=true]{background:var(--tint);color:var(--blue);border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.outlook-dates button{background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:4px;display:grid;justify-items:center;gap:.15rem;padding:.6rem .05rem}
+.outlook-dates button:hover{border-color:var(--text)}
+.outlook-dates button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .outlook-dates small{font-size:.82rem;color:inherit}
 .outlook-topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;margin:.85rem 0}
-.outlook-topics>div{display:grid;align-content:start;gap:.3rem;padding:.85rem;background:var(--soft);border-radius:.6rem}
+.outlook-topics>div{display:grid;align-content:start;gap:.3rem;padding:.85rem .12rem;border-block:1px solid var(--rule)}
 .outlook-topics a{font-weight:650;line-height:1.5;overflow-wrap:anywhere}
 .outlook p{line-height:1.6}
 .outlook>small{display:block;line-height:1.5;margin-top:.8rem}
 @media(max-width:620px){.outlook-topics{grid-template-columns:1fr}.outlook-dates{gap:.2rem}.outlook-dates small{font-size:.73rem}.outlook{padding-inline:.85rem}}
 @media(max-width:430px){.outlook-dates{grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem}.outlook-dates small{font-size:.82rem}}
-.curriculum-layout{display:grid;grid-template-columns:1.45fr minmax(385px,1fr);align-items:start;gap:var(--gap)}
+.curriculum-layout{display:grid;grid-template-columns:1.45fr minmax(385px,1fr);align-items:start;gap:clamp(2rem,4.25vw,4.5rem)}
 .today-schedule{padding-bottom:1rem}
-.plan-reason{font-size:.93rem;color:var(--text);margin:1rem 0 .25rem;border-left:3px solid var(--accent);padding-left:.85rem}
+.plan-reason{font-size:.93rem;color:var(--text);margin:1rem 0 .25rem;border-left:3px solid var(--signal);padding-left:.85rem}
 .today-schedule .lesson-row{display:grid;grid-template-columns:32px 1fr auto;gap:.8rem;align-items:start;padding-block:1.18rem}
 .today-schedule .lesson-row:has(:checked) h3{color:var(--muted);text-decoration:line-through}
 .today-schedule .day-check{margin-top:-.55rem}
 .today-schedule .lesson-row p{font-size:.95rem}
 .today-schedule .lesson-row .text-button{min-height:38px;margin-top:-.38rem}
-.curriculum-layout .outlook,.stage-tip{padding:1.26rem}
+.curriculum-layout .outlook,.guide-layout aside,.identity{
+  background:var(--soft);border-top:4px solid var(--text);padding:var(--pad)
+}
+.guide-layout .actions{flex-direction:column;align-items:stretch}
+.guide-layout .walkthrough{max-width:68ch}
+.guide-layout .walkthrough .prerequisite{font-size:1rem}
+.guide-layout .walkthrough h2{font-size:1.7rem;letter-spacing:-.04em}
+.guide-layout .walkthrough summary{font-size:1.02rem;text-decoration:underline;text-underline-offset:.23rem}
+.guide-layout .walkthrough summary::marker{color:inherit}
+.dash-grid,.account-layout{column-gap:clamp(2rem,4.25vw,4.5rem)}
+.stage-tip{padding:1.25rem 0 0}
 .outlook .panel-title{align-items:center;color:var(--muted);margin-bottom:.65rem}
 .outlook h2{color:var(--text)}
 .curriculum-layout aside p,.diagnostic-title p{font-size:.94rem}
@@ -120,13 +135,12 @@ dialog.modal::backdrop{background:#0914289c}
 @media(max-width:700px){
   .today-schedule .lesson-row{grid-template-columns:28px 1fr;gap:.55rem;padding:1rem 0 .62rem}
   .today-schedule .lesson-row .text-button{grid-column:2;justify-self:start}
-  .curriculum-layout .outlook,.stage-tip{padding:var(--pad)}
   .challenge-row{grid-template-columns:34px 1fr;gap:.8rem}
   .challenge-mark{width:34px;height:34px}
   .challenge-row button{grid-column:2;justify-self:start}
   .syllabus-map .tabs{display:grid;grid-template-columns:repeat(2,1fr);align-items:stretch}
 }
-.account-layout{display:grid;grid-template-columns:minmax(290px,.9fr) minmax(0,1.64fr);gap:var(--gap);align-items:start}
+.account-layout{display:grid;grid-template-columns:minmax(310px,.9fr) minmax(0,1.72fr);align-items:start}
 .identity{overflow-wrap:anywhere}
 .identity .stack{gap:1rem}
 .identity p{font-size:.96rem}
@@ -137,11 +151,11 @@ dialog.modal::backdrop{background:#0914289c}
 .account-layout .actions{margin-top:.5rem}
 .account-layout .pill{flex:none}
 .archive .source-row .actions{margin:0;max-width:260px;justify-content:flex-end}
+.tabs+.archive,.tabs+.analysis{border-top:none;padding-top:.5rem}
 .archive .notice{margin-top:1.3rem;font-size:.93rem}
-.archive .source-row>div:first-child,.news .source-row>div:first-child{max-width:79ch}
-.news .source-row,.archive .source-row{padding-block:1.42rem}
-.news .source-row h2{margin-top:.45rem;font-size:1.15rem}
-.news .source-row p,.archive .source-row p{margin:.45rem 0}
+.archive .source-row>div:first-child{max-width:79ch}
+.archive .source-row{padding-block:1.42rem}
+.archive .source-row p{margin:.45rem 0}
 .analysis>p{margin:.95rem 0;max-width:80ch}
 .analysis details{border-top:1px solid var(--line);padding-top:.85rem}
 .analysis summary{font-weight:620;line-height:1.5;padding:.25rem 0}
@@ -154,3 +168,35 @@ dialog.modal::backdrop{background:#0914289c}
   .identity .stack{max-width:32rem}
   .archive .source-row .actions{justify-content:flex-start}
 }
+.news-filters{margin-top:0;grid-template-columns:1.55fr 1.1fr 1fr .8fr}
+.news>.actions{margin-bottom:1rem;font-weight:650}
+.news-item{
+  display:grid;align-items:start;grid-template-columns:minmax(90px,.25fr) minmax(0,3fr) auto;
+  gap:clamp(1rem,2.4vw,2.5rem);padding:1.8rem 0;border-top:1px solid var(--line);
+}
+.news-item time{display:block;text-align:center;font-size:.86rem;font-weight:725;line-height:1.55;text-transform:uppercase;letter-spacing:.04em}
+.news-item time strong{display:block;font-size:2.5rem;font-weight:905;letter-spacing:-.055em;line-height:1.13}
+.news-category{color:var(--muted);font-size:.8rem;font-weight:815;text-transform:uppercase;letter-spacing:.065em}
+.news-item h2{font-size:clamp(1.26rem,1.75vw,1.65rem);margin:.3rem 0 .5rem}
+.news-item .lesson{border:none;padding:.3rem 0}
+.news-item summary{font-size:1.15rem;font-weight:715}
+.news-item p{font-size:1.04rem;color:var(--text);margin-bottom:.65rem;max-width:74ch}
+.news-item .secondary{align-self:center}
+@media(max-width:1050px){
+  .news-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .news-item{grid-template-columns:84px minmax(0,1fr) auto}
+}
+@media(max-width:760px){
+  .news-item{grid-template-columns:minmax(0,1fr);gap:.6rem;padding-block:1.45rem}
+  .news-item time{font-size:.94rem;text-align:left;text-transform:none;letter-spacing:normal;color:var(--blue)}
+  .news-item time strong{display:inline;font-size:inherit;letter-spacing:normal;font-weight:inherit}
+  .news-item .secondary{justify-self:start}
+}
+@media(max-width:520px){
+  .news-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.8rem}
+  .news-filters label:nth-child(-n+2){grid-column:1/-1}
+  .news-filters input:not([type=checkbox]){padding-inline:.48rem}
+  .walkthrough .worked{padding:.95rem 1rem}
+  .walkthrough p{font-size:1rem}
+}
+@media(max-width:415px){.news-filters{grid-template-columns:minmax(0,1fr)}}

@@ -11,3 +11,9 @@ export function Wings(){
 export function SubjectMark({subject}:{subject:Subject}){
   return <span aria-hidden="true" className={'subject-mark '+subject}/>;
 }
+
+export type Illustration=Subject|'journal'|'newsprint'|'watch'|'compass';
+export function StudyMark({name}:{name:Illustration}){
+  if(name==='ga'||name==='en'||name==='num'||name==='rea')return <SubjectMark subject={name}/>;
+  return <span aria-hidden="true" className={'desk-mark '+name}/>;
+}

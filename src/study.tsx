@@ -18,7 +18,7 @@ export function Curriculum({data:d,practice,go,task,diagnostic,open,initial,base
     if(initial||baseline)jumpTo(initial?'syllabus':'baseline');
   },[initial,baseline]);
   return <>
-    <Section title="My Curriculum" desc={d.profile.level+' pathway · '+d.stage}>
+    <Section mark="compass" title="My Curriculum" desc={d.profile.level+' pathway · '+d.stage}>
       <div className="actions">
         <button className="secondary" onClick={()=>go('profile')}>Edit study profile</button>
         <button className="primary" onClick={()=>jumpTo('syllabus')}>Browse syllabus</button>
@@ -87,7 +87,7 @@ export function Papers({data:d,practice,start}:{data:Dash;practice:()=>void;star
   const available=d.historical.filter(p=>(!year||String(p.year)===year)&&(!cycle||p.cycle===cycle)&&(!type||p.classification===type));
   const verified=d.historical.filter(p=>p.classification==='OFFICIAL_PREVIOUS_YEAR').reduce((sum,p)=>sum+p.count,0);
   const papers=d.research.papers.filter(p=>(!year||String(p.year)===year)&&(!cycle||p.cycle===cycle)&&(!type||p.type===type));
-  return <><Section title="Previous-Year Papers" desc={d.research.analysis.firstYear+"–"+d.research.analysis.lastYear+" · AFCAT 01 and 02, official models and source references."}>
+  return <><Section title="Previous-Year Papers" mark="newsprint" desc={d.research.analysis.firstYear+"–"+d.research.analysis.lastYear+" · AFCAT 01 and 02, official models and source references."}>
       <button className="primary" onClick={practice}>Practise original exam-style questions</button>
     </Section>
     <div className="tabs" role="group" aria-label="Historical resources">
@@ -118,12 +118,12 @@ export function CurrentAffairs({data:d}:{data:Dash}) {
     (!day||x.event===day)&&[x.title,x.summary,x.prompt].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a,b)=>b.event.localeCompare(a.event));
   return <>
-    <Section title="Current Affairs" desc="Dated revision notes with primary sources. Check the event date before using a fact in a current context.">
+    <Section title="Current Affairs" mark="newsprint" desc="Review dated events and check the original sources.">
       <button className="secondary" aria-pressed={recall} onClick={()=>setRecall(!recall)}>{recall?'Read notes':'Practise recall'}</button>
     </Section>
     <div className="card panel news">
-      <label>Find a note<input type="search" placeholder="Search events, organisations and people" value={query} onChange={e=>setQuery(e.target.value)}/></label>
-      <div className="form-grid archive-filters">
+      <div className="form-grid news-filters">
+        <label>Find a note<input type="search" placeholder="Search events, organisations and people" value={query} onChange={e=>setQuery(e.target.value)}/></label>
         <label>Category<select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
         <label>Event month<input type="month" value={month} onChange={e=>{setMonth(e.target.value);setDay('');}}/></label>
         <label>Event day<input type="date" value={day} onChange={e=>{setDay(e.target.value);setMonth('');}}/></label>
@@ -132,11 +132,15 @@ export function CurrentAffairs({data:d}:{data:Dash}) {
         {(query||category||month||day)&&<button className="text-button" onClick={()=>{setCategory('');setMonth('');setDay('');setQuery('');}}>Clear filters</button>}
       </div>
       {!rows.length?<Empty title="No articles in this view" text="Clear the filters to view all available notes."/>:rows.map(r=>
-        <article className="source-row" key={r.url+r.title}>
-          <div><span className="pill">{r.category}</span>
+        <article className="news-item" key={r.url+r.title}>
+          <time dateTime={r.event}>
+            <span className="sr-only">Event </span>
+            <strong>{r.event.slice(8)}</strong>{' '}{fmtDate(r.event).split(' ').slice(1).join(' ')}
+          </time>
+          <div><span className="news-category">{r.category}</span>
             {recall?<details className="lesson"><summary>{r.prompt??'Recall a key fact about '+r.title+'.'}</summary><p>{r.summary}</p></details>:
               <><h2>{r.title}</h2><p>{r.summary}</p></>}
-            <small>Event {fmtDate(r.event)} · Published {fmtDate(r.published)} · Checked {fmtDate(r.verified)}</small></div>
+            <small>Published {fmtDate(r.published)} · Checked {fmtDate(r.verified)}</small></div>
           <a className="secondary" href={r.url} target="_blank" rel="noreferrer">Read source</a>
         </article>)}
     </div>
@@ -147,7 +151,7 @@ export function Analytics({data:d,open,practice}:{data:Dash;open:(id:string)=>vo
   const slow=[...d.topics].filter(t=>t.attempts>=3&&t.seconds>0)
     .sort((a,b)=>b.seconds/b.attempts-a.seconds/a.attempts).slice(0,6);
   return <><Section title="Performance Analytics" desc="Accuracy, mistakes and scores from your completed sessions."/>
-    {!rows.length?<Empty title="No completed sessions yet" text="Submit a practice session or mock to see your performance.">
+    {!rows.length?<Empty mark="compass" title="No completed sessions yet" text="Submit a practice set or mock to see accuracy, timing and which topics to revisit.">
       <button className="primary" onClick={()=>practice({})}>Start practice</button>
     </Empty>:<>
     <div className="dash-grid"><Week data={d}/><ScoreHistory data={d} open={open}/></div>
@@ -170,7 +174,7 @@ export function Analytics({data:d,open,practice}:{data:Dash;open:(id:string)=>vo
 }
 export function Challenges({data,start,open}:{data:Dash;start:(s:Practice)=>Promise<void>;open:(id:string)=>void}) {
   const [message,setMessage]=useState(''),[busy,setBusy]=useState(false);
-  return <><Section title="Daily Challenge" desc="Daily sets refresh at midnight in India. The weekly set starts on Monday and weekend revision on Saturday."/>
+  return <><Section title="Daily Challenge" mark="watch" desc="Daily sets refresh at midnight in India. Weekly sets start on Mondays and weekend revision starts on Saturdays."/>
     {message&&<p className="error" role="alert">{message}</p>}
     <section className="card panel challenge-list"><div className="panel-title">
       <h2>{data.assignments.filter(row=>row.attempt?.result).length} of {data.assignments.length} completed</h2>
