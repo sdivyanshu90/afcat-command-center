@@ -1,6 +1,6 @@
 import { activitySchema, activitySql, annotation, historyQuery, historyRow, notebookQuery, pageResult, reasonFilter, retainedPromptsSql } from '../shared/study.mjs';
 import { z } from 'zod';
-import { questionSources } from '../data/source-corrections.mjs';
+import { answerSchema, itemQuery, orderedQuestion, sessionView } from '../shared/session.mjs';
 import { repository } from './repository.mjs';
 import researchFile from '../data/research.json' with {type:'json'};
 import archive from '../data/historical.json' with {type:'json'};
@@ -61,11 +61,6 @@ async function samePassword(password,hash) {
   for(let i=0;i<actual.length;i++) difference|=actual.charCodeAt(i)^(hash.charCodeAt(i)||0);
   return difference===0;
 }
-const projectQuestion = (q,show,learning) => {
-  const {answer,explanation,hint,source,references,family,concept,variantGroup,...publicQuestion}=q;
-  return {...publicQuestion,...(learning && hint ? {hint}:{}),...(show ? {answer,explanation,...questionSources({id:q.id,source,references}),family,concept}:{})};
-};
-
 export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,aiModel='gpt-4.1-mini'}={}) {
   const {get,all,run,tx,learnerTx}=repository(database);
   function audit(actor,entity,action,notes='') { run('INSERT INTO editorial_log(actor,entity,action,notes,created) VALUES(?,?,?,?,?)',actor,entity,action,notes,clock()); }
@@ -144,10 +139,6 @@ export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,a
     });
   }
   const items=async id=>(await all('SELECT i.*, v.body FROM session_items i JOIN question_versions v ON v.question_id=i.question_id AND v.version=i.question_version WHERE i.session_id=? ORDER BY i.position',id));
-  const orderedQuestion=row=>{
-    const q=decode(row.body), order=decode(row.option_order);
-    return {...q,options:order.map(i=>q.options[i]),answer:order.indexOf(q.answer)};
-  };
   function closeVisit(row,now) {
     run('UPDATE session_items SET seconds=seconds+MAX(0,MIN(60000,MIN(?,?)-started_view))/1000,started_view=NULL WHERE session_id=? AND started_view IS NOT NULL',now,row.deadline??now,row.id);
   }
@@ -203,10 +194,9 @@ export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,a
     }
     return row;
   }
-  async function readSession(user,row) {
-    const book=new Set((await all('SELECT question_id FROM bookmarks WHERE user_id=?',user.id)).map(x=>x.question_id));
-    return {id:row.id,mode:row.mode,title:row.title,deadline:row.deadline,serverNow:clock(),finished:row.finished,position:row.position,result:row.result?decode(row.result):null,
-      questions:(await items(row.id)).map(item=>({...projectQuestion(orderedQuestion(item),row.finished!==null || (row.mode==='learn' && Boolean(item.locked)),row.mode==='learn'),selected:item.selected,marked:!!item.marked,visited:!!item.visited,locked:!!item.locked,bookmarked:book.has(item.question_id)}))};
+  async function readSession(user,row,change) {
+    const records=await all(...itemQuery(user.id,row,change));
+    return sessionView(row,records,clock(),change);
   }
   const selection=z.object({reason:reasonFilter,family:z.string().max(100).default(''),mode:z.enum(['learn','timed','mock','examstyle','revision','daily','diagnostic']).default('learn'),subject:z.enum(['','ga','en','num','rea']).default(''),topic:z.string().max(200).default(''),subtopic:z.string().max(200).default(''),difficulty:z.enum(['','Easy','Medium','Hard']).default(''),filter:z.enum(['all','new','attempted','incorrect','bookmarked','due']).default('all'),count:z.number().int().min(1).max(100).default(10),challenge:z.enum(['Daily 10 GK','Daily defence quiz','Daily English vocabulary','Weekly mixed challenge','Weekend revision']).optional(),paper:z.object({year:z.number().int(),cycle:z.enum(['01','02']),classification:z.enum(classifications),source:short}).optional()});
   function candidates(user,settings) {
@@ -287,7 +277,7 @@ export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,a
     return id;
   }
   async function updateSession(user,input) {
-    const {id,index,kind,value}=z.object({id:short,index:z.number().int().min(0).max(99).default(0),kind:z.enum(['visit','select','mark','check','submit','bookmark','pause']),value:z.union([z.number().int().min(0).max(3),z.boolean(),z.null()]).optional()}).parse(input);
+    const {id,index,kind,value}=input;
     const row=(await sessionRow(user,id)),now=clock();
     const item=(await get('SELECT * FROM session_items WHERE session_id=? AND position=?',id,index));
     if(!item) fail(404,'Question not found.');
@@ -483,9 +473,9 @@ export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,a
     } catch {}
     return fallback;
   }
-  async function load(user,id) {
+  async function load(user,id,change) {
     const row=await learnerTx(user.id,async ()=>(await sessionRow(user,id)));
-    return (await readSession(user,row));
+    return readSession(user,row,change);
   }
   async function api(action,input={},token='',ip='local') {
     if(['guest','signup','login','logout'].includes(action)) return (await auth(action,input,token,ip));
@@ -540,7 +530,11 @@ export function createWorkerStore(database,{clock=Date.now,adminPassword,aiKey,a
       if(row.finished===null) run('UPDATE session_items SET started_view=COALESCE(started_view,?) WHERE session_id=? AND position=?',clock(),row.id,row.position);
       return (await readSession(user,row));
     });
-    if(action==='answer') return load(user,await learnerTx(user.id,async ()=>updateSession(user,input)));
+    if(action==='answer') {
+      const change=answerSchema.parse(input);
+      const id=await learnerTx(user.id,()=>updateSession(user,change));
+      return load(user,id,change);
+    }
     if(action==='report') {
       const {id,index,message}=z.object({id:short,index:z.number().int().min(0).max(99),message:z.string().trim().min(8).max(1000)}).parse(input);
       return learnerTx(user.id,async ()=>{

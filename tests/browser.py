@@ -76,10 +76,19 @@ with sync_playwright() as playwright:
     assert page.get_by_text(re.compile(r"AFCAT 01/2019")).count() == 0
 
     page.get_by_role("link", name="Full Mock Tests").click()
+    restores = []
+    page.on("request", lambda req: restores.append(req) if req.url.endswith("/api/session") else None)
     page.get_by_role("button", name="Start full mock").click()
     expect(page.get_by_text("QUESTION 1 OF 100", exact=False)).to_be_visible()
     expect(page.get_by_role("heading", name="Explanation")).to_have_count(0)
+    # Losing the first save must leave an actionable retry. The initial session
+    # should never be re-fetched over the newly confirmed response.
+    page.route("**/api/answer", lambda route: route.abort(), times=1)
     page.locator(".option").nth(2).click()
+    page.get_by_role("button", name="Retry save").click()
+    expect(page.locator(".option").nth(2)).to_have_attribute("aria-pressed", "true")
+    expect(page.get_by_text("Saved", exact=True)).to_be_visible()
+    assert len(restores) == 0
     page.get_by_role("button", name="Mark for review").click()
     expect(page.get_by_role("button", name="Marked for review")).to_be_visible()
     page.get_by_role("button", name="Save and next").click()
@@ -87,6 +96,7 @@ with sync_playwright() as playwright:
     page.reload()
     expect(page.get_by_text("QUESTION 2 OF 100", exact=False)).to_be_visible()
     expect(page.get_by_role("button", name="Question 1, Marked")).to_be_visible()
+    assert len(restores) == 1
     page.get_by_role("button", name="Previous", exact=True).click()
     expect(page.locator(".option").nth(2)).to_have_attribute("aria-pressed", "true")
     expect(page.locator(".timer")).to_contain_text(re.compile(r"(119|120):\d\d"))

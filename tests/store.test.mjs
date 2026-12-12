@@ -257,3 +257,9 @@ test('filter session history before pagination and keep older completed work dis
   assert.equal(use('history',{kind:'unfinished',page:2}).rows.length,11);
   assert.equal(use('dashboard').recentCompleted[0].id,mock.id);
 });
+
+test('compact autosaves, pinned restores and full reviews',async t=>{
+  const {use,advance}=fixture(t);
+  const {checkAutosave}=await import('./study-workflows.mjs');
+  await checkAutosave({call:use,advance});
+});

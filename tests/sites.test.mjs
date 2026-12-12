@@ -105,8 +105,9 @@ test('Worker boots a fresh database, loads all practice packs and preserves asse
   }))},admin);
   assert.equal(imported.imported,500);
   assert.equal((await adminStore().api('inventory',{state:'draft'},admin)).count,500);
-  const {checkStudyWorkflows}=await import('./study-workflows.mjs');
+  const {checkStudyWorkflows,checkAutosave}=await import('./study-workflows.mjs');
   const student=(await store().api('guest')).cookie;
+  await checkAutosave({call,advance:ms=>{time+=ms;}});
   await checkStudyWorkflows({
     call:(action,body)=>store().api(action,body,student),
     editor:(action,body)=>adminStore().api(action,body,admin),

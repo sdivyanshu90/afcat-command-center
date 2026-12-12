@@ -1,5 +1,5 @@
 import { Notebook } from './progress';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Activity, BookOpen, Bookmark, CalendarDays, CircleHelp, ClipboardCheck, Eclipse, Globe2, GraduationCap, LayoutDashboard, LibraryBig, Menu, Plane, RotateCcw, Settings2, Shield, Sparkles, Target, UserRound, X, Zap } from 'lucide-react';
 import { api, type Dash, type Session, type Practice } from './types';
@@ -20,15 +20,36 @@ const route=()=>location.hash.slice(1)||'dashboard';
 function App() {
   const [path,setPath]=useState(route),[data,setData]=useState<Dash|null>(null),[session,setSession]=useState<Session|null>(null),[selection,setSelection]=useState<Partial<Practice>>({}),[variant,setVariant]=useState(0),[mentor,setMentor]=useState<{id:string;index:number}|undefined>(),[error,setError]=useState(''),[sessionError,setSessionError]=useState(''),[menu,setMenu]=useState(false),[dark,setDark]=useState(()=>localStorage.getItem('afcat-theme')==='dark');
   const sessionId=path.startsWith('session/')?path.slice(8):'';
-  async function refresh(){setData(await api<Dash>('dashboard'));}
+  const refreshId=useRef(0);
+  async function refresh(){
+    const request=++refreshId.current;
+    try {
+      const next=await api<Dash>('dashboard');
+      if(request===refreshId.current){setData(next);setError('');}
+    } catch(err) {if(request===refreshId.current) throw err;}
+  }
   useEffect(()=>{refresh().catch(e=>setError(e.message));},[]);
-  useEffect(()=>{const change=()=>{setPath(route());setMenu(false);window.scrollTo(0,0);};window.addEventListener('hashchange',change);return()=>window.removeEventListener('hashchange',change);},[]);
+  useEffect(()=>{
+    const change=()=>{
+      const next=route();
+      setSession(current=>current && next==='session/'+current.id?current:null);
+      setPath(next);setMenu(false);window.scrollTo(0,0);
+    };
+    window.addEventListener('hashchange',change);
+    return()=>window.removeEventListener('hashchange',change);
+  },[]);
   useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';localStorage.setItem('afcat-theme',dark?'dark':'light');},[dark]);
   useEffect(()=>{
     let active=true;setSessionError('');
-    if(sessionId)api<Session>('session',{id:sessionId}).then(s=>{if(active)setSession(s);}).catch(e=>{if(active)setSessionError(e.message);});
+    // A freshly created session is already hydrated. A second request here
+    // could finish after the first save and replace it with an older snapshot.
+    if(sessionId && session?.id!==sessionId) {
+      api<Session>('session',{id:sessionId}).then(s=>{
+        if(active && route()==='session/'+s.id) setSession(current=>current?.id===s.id?current:s);
+      }).catch(e=>{if(active)setSessionError(e.message);});
+    }
     return()=>{active=false;};
-  },[sessionId]);
+  },[sessionId,session?.id]);
   function go(next:string){setMenu(false);if(route()===next){window.scrollTo(0,0);return;}location.hash=next;}
   function practice(settings:Partial<Practice>) {setSelection(settings);setVariant(v=>v+1);go('practice');}
   async function start(settings:Practice){
@@ -40,7 +61,10 @@ function App() {
   const navigate=(next:string)=>{if(next==='practice'){practice({});return;}if(next==='mentor')setMentor(undefined);go(next);};
   function page() {
     if(!data) return error?<div className="card panel"><p className="error" role="alert">{error}</p><button className="primary" onClick={()=>{setError('');void refresh().catch(e=>setError(e.message));}}>Retry</button></div>:<p role="status">Loading your study workspace…</p>;
-    if(sessionId) return sessionError?<p className="error" role="alert">{sessionError}</p>:session?.id===sessionId?<Player data={data} key={sessionId} session={session} practice={practice} onSession={s=>{setSession(s);if(s.finished!==null)void refresh().catch(e=>setError(e.message));}} exit={()=>{go('dashboard');void refresh().catch(e=>setError(e.message));}} onMentor={(id,index)=>{setMentor({id,index});go('mentor');}}/>:<p role="status">Restoring your session…</p>;
+    if(sessionId) return sessionError?<div className="card panel"><p className="error" role="alert">{sessionError}</p><button className="secondary" onClick={()=>location.reload()}>Retry restore</button></div>:session?.id===sessionId?<Player data={data} key={sessionId} session={session} practice={practice} onSession={s=>{
+      if(route()==='session/'+s.id)setSession(s);
+      if(s.finished!==null)void refresh().catch(e=>setError(e.message));
+    }} exit={()=>{go('dashboard');void refresh().catch(e=>setError(e.message));}} onMentor={(id,index)=>{setMentor({id,index});go('mentor');}}/>:<p role="status">Restoring your session…</p>;
     switch(path){
       case 'curriculum':return <Curriculum diagnostic={()=>start({...defaultPractice,mode:'diagnostic'})} open={open} data={data} practice={practice} go={go} task={async(id,done)=>{if(!data.account)await api('guest');await api('task',{id,done});await refresh();}}/>;
       case 'practice':return <PracticePage key={'practice'+variant} data={data} initial={selection} start={start} back={()=>go('mistakes')}/>;

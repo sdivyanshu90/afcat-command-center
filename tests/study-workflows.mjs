@@ -47,3 +47,46 @@ export async function checkStudyWorkflows({call,editor,advance}) {
   assert.equal((await editor('inventory',{query:first.id})).records.find(q=>q.id===first.id).retained,record.version+1);
   assert.equal((await call('session',{id:begun.id})).questions[0].version,record.version);
 }
+
+// Exercise the same compact wire contract on the SQLite and D1 adapters.
+export async function checkAutosave({call,advance}) {
+  const mock=await call('start',{mode:'mock'});
+  const save=(kind,index,value)=>call('answer',{id:mock.id,index,kind,value,compact:true});
+  const responses=[];
+  for(const [kind,index,value] of [['select',0,1],['mark',0,true],['check',0],['bookmark',0,true],['visit',1],['pause',1]]){
+    const response=await save(kind,index,value);
+    assert.equal(response.id,mock.id);
+    assert.equal(response.index,index);
+    assert.equal(response.patch.id,mock.questions[index].id);
+    assert.ok(JSON.stringify(response).length<500);
+    for(const privateField of ['answer','explanation','source','family','hint','options','prompt']) {
+      assert.ok(!(privateField in response.patch));
+    }
+    responses.push(response);
+  }
+  assert.equal(responses[0].patch.selected,1);
+  assert.equal(responses[1].patch.marked,true);
+  assert.equal(responses[2].patch.locked,false);
+  assert.equal(responses[3].patch.bookmarked,true);
+  assert.equal(responses[4].position,1);
+  const restored=await call('session',{id:mock.id});
+  assert.equal(restored.position,1);
+  assert.equal(restored.questions[0].selected,1);
+  assert.equal(restored.questions[0].bookmarked,true);
+  await assert.rejects(async()=>save('select',1,true),/Select an answer/);
+  advance(121*60000);
+  const expired=await save('select',1,2);
+  assert.equal(expired.finished,mock.deadline);
+  assert.equal(expired.questions.length,100);
+  assert.equal(expired.result.blank,99);
+  assert.ok(expired.questions.every(q=>q.answer!==undefined && q.explanation));
+  const learning=await call('start',{count:2});
+  const act=(kind,value)=>call('answer',{id:learning.id,kind,index:0,value,compact:true});
+  assert.equal((await act('select',1)).patch.answer,undefined);
+  const keyed=await act('check');
+  assert.ok(keyed.patch.explanation && keyed.patch.locked);
+  assert.equal((await act('select',2)).patch.selected,1);
+  const done=await act('submit');
+  assert.equal(done.questions[0].answer,keyed.patch.answer);
+  assert.deepEqual((await act('submit')).result,done.result);
+}

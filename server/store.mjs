@@ -4,7 +4,7 @@ import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from
 import { readFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { z } from 'zod';
-import { questionSources } from '../data/source-corrections.mjs';
+import { answerSchema, itemQuery, orderedQuestion, sessionView } from '../shared/session.mjs';
 import { questionPacks } from '../data/packs.mjs';
 
 const read = name => JSON.parse(readFileSync(new URL('../data/' + name + '.json', import.meta.url), 'utf8'));
@@ -54,11 +54,6 @@ function shuffle(list) {
 }
 function passwordHash(password, salt=randomBytes(16).toString('hex')) { return salt + ':' + scryptSync(password,salt,64).toString('hex'); }
 function samePassword(password, hash) { return timingSafeEqual(Buffer.from(hash),Buffer.from(passwordHash(password,hash.split(':')[0]))); }
-const projectQuestion = (q,show,learning) => {
-  const {answer,explanation,hint,source,references,family,concept,variantGroup,...publicQuestion}=q;
-  return {...publicQuestion,...(learning && hint ? {hint}:{}),...(show ? {answer,explanation,...questionSources({id:q.id,source,references}),family,concept}:{})};
-};
-
 export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiModel='gpt-4.1-mini',installPacks=true}={}) {
   if(filename!==':memory:') mkdirSync(dirname(filename),{recursive:true,mode:0o700});
   const db=new DatabaseSync(filename);
@@ -163,10 +158,6 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
     return {cookie:issue(user.id),value:{ok:true}};
   }
   const items=id=>all('SELECT i.*, v.body FROM session_items i JOIN question_versions v ON v.question_id=i.question_id AND v.version=i.question_version WHERE i.session_id=? ORDER BY i.position',id);
-  const orderedQuestion=row=>{
-    const q=decode(row.body), order=decode(row.option_order);
-    return {...q,options:order.map(i=>q.options[i]),answer:order.indexOf(q.answer)};
-  };
   function closeVisit(row,now) {
     run('UPDATE session_items SET seconds=seconds+MAX(0,MIN(60000,MIN(?,?)-started_view))/1000,started_view=NULL WHERE session_id=? AND started_view IS NOT NULL',now,row.deadline??now,row.id);
   }
@@ -215,10 +206,9 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
     }
     return row;
   }
-  function readSession(user,row) {
-    const book=new Set(all('SELECT question_id FROM bookmarks WHERE user_id=?',user.id).map(x=>x.question_id));
-    return {id:row.id,mode:row.mode,title:row.title,deadline:row.deadline,serverNow:clock(),finished:row.finished,position:row.position,result:row.result?decode(row.result):null,
-      questions:items(row.id).map(item=>({...projectQuestion(orderedQuestion(item),row.finished!==null || (row.mode==='learn' && Boolean(item.locked)),row.mode==='learn'),selected:item.selected,marked:!!item.marked,visited:!!item.visited,locked:!!item.locked,bookmarked:book.has(item.question_id)}))};
+  function readSession(user,row,change) {
+    const records=all(...itemQuery(user.id,row,change));
+    return sessionView(row,records,clock(),change);
   }
   const selection=z.object({reason:reasonFilter,family:z.string().max(100).default(''),mode:z.enum(['learn','timed','mock','examstyle','revision','daily','diagnostic']).default('learn'),subject:z.enum(['','ga','en','num','rea']).default(''),topic:z.string().max(200).default(''),subtopic:z.string().max(200).default(''),difficulty:z.enum(['','Easy','Medium','Hard']).default(''),filter:z.enum(['all','new','attempted','incorrect','bookmarked','due']).default('all'),count:z.number().int().min(1).max(100).default(10),challenge:z.enum(['Daily 10 GK','Daily defence quiz','Daily English vocabulary','Weekly mixed challenge','Weekend revision']).optional(),paper:z.object({year:z.number().int(),cycle:z.enum(['01','02']),classification:z.enum(classifications),source:short}).optional()});
   function candidates(user,settings) {
@@ -297,7 +287,7 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
     return readSession(user,sessionRow(user,id));
   }
   function updateSession(user,input) {
-    const {id,index,kind,value}=z.object({id:short,index:z.number().int().min(0).max(99).default(0),kind:z.enum(['visit','select','mark','check','submit','bookmark','pause']),value:z.union([z.number().int().min(0).max(3),z.boolean(),z.null()]).optional()}).parse(input);
+    const {id,index,kind,value}=input;
     const row=sessionRow(user,id),now=clock();
     const item=get('SELECT * FROM session_items WHERE session_id=? AND position=?',id,index);
     if(!item) fail(404,'Question not found.');
@@ -316,7 +306,7 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
       if(kind==='mark') run('UPDATE session_items SET marked=? WHERE session_id=? AND position=?',value?1:0,id,index);
       if(kind==='check' && row.mode==='learn' && item.selected!==null) run('UPDATE session_items SET locked=1 WHERE session_id=? AND position=?',id,index);
     }
-    return readSession(user,sessionRow(user,id));
+    return readSession(user,sessionRow(user,id),input);
   }
   function dashboard(user) {
     const profile=user?decode(user.profile):defaults;
@@ -525,7 +515,7 @@ export function createStore(filename, {clock=Date.now,adminPassword,aiKey,aiMode
       if(row.finished===null) run('UPDATE session_items SET started_view=COALESCE(started_view,?) WHERE session_id=? AND position=?',clock(),row.id,row.position);
       return readSession(user,row);
     });
-    if(action==='answer') return tx(()=>updateSession(user,input));
+    if(action==='answer') return tx(()=>updateSession(user,answerSchema.parse(input)));
     if(action==='report') {
       const {id,index,message}=z.object({id:short,index:z.number().int().min(0).max(99),message:z.string().trim().min(8).max(1000)}).parse(input);
       return tx(()=>{
