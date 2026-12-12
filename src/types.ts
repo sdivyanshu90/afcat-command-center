@@ -36,7 +36,7 @@ export const fmtDate=(date:string|number)=>new Intl.DateTimeFormat('en-IN',{day:
 export const safeUrl=(url:string|undefined)=>url&&/^https?:\/\//i.test(url)?url:undefined;
 export async function api<T>(action:string,body:unknown={}):Promise<T> {
   for(let attempt=0;attempt<20;attempt++){
-    const response=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const response=await fetch('/api/'+action,{method:'POST',signal:action==='answer'||action==='session'?AbortSignal.timeout(20000):undefined,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const result=await response.json();
     if(response.status===503 && result.code==='initializing') {
       await new Promise(resolve=>window.setTimeout(resolve,Math.min(1000,200*(attempt+1))));

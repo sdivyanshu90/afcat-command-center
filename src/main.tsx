@@ -25,6 +25,7 @@ function App() {
   const subpage=ids.find(id=>id===path.split('/')[1]);
   const sessionId=path.startsWith('session/')?path.slice(8):'';
   const refreshId=useRef(0);
+  const pending=useRef('');
   async function refresh(){
     const request=++refreshId.current;
     try {
@@ -36,6 +37,12 @@ function App() {
   useEffect(()=>{
     const change=()=>{
       const next=route();
+      if(pending.current && next!=='session/'+pending.current) {
+        history.replaceState(null,'','#session/'+pending.current);
+        setMenu(false);
+        document.getElementById('save-error')?.focus();
+        return;
+      }
       setSession(current=>current && next==='session/'+current.id?current:null);
       setPath(next);setMenu(false);window.scrollTo(0,0);
     };
@@ -65,7 +72,7 @@ function App() {
   const navigate=(next:string)=>{if(next==='practice'){practice({});return;}if(next==='mentor')setMentor(undefined);go(next);};
   function page() {
     if(!data) return error?<div className="card panel"><p className="error" role="alert">{error}</p><button className="primary" onClick={()=>{setError('');void refresh().catch(e=>setError(e.message));}}>Retry</button></div>:<p role="status">Loading your study workspace…</p>;
-    if(sessionId) return sessionError?<div className="card panel"><p className="error" role="alert">{sessionError}</p><button className="secondary" onClick={()=>location.reload()}>Retry restore</button></div>:session?.id===sessionId?<Player data={data} key={sessionId} session={session} practice={practice} onSession={s=>{
+    if(sessionId) return sessionError?<div className="card panel"><p className="error" role="alert">{sessionError}</p><button className="secondary" onClick={()=>location.reload()}>Retry restore</button></div>:session?.id===sessionId?<Player pending={pending} data={data} key={sessionId} session={session} practice={practice} onSession={s=>{
       if(route()==='session/'+s.id)setSession(s);
       if(s.finished!==null)void refresh().catch(e=>setError(e.message));
     }} exit={()=>{go('dashboard');void refresh().catch(e=>setError(e.message));}} onMentor={(id,index)=>{setMentor({id,index});go('mentor');}}/>:<p role="status">Restoring your session…</p>;

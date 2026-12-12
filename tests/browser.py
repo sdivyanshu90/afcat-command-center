@@ -128,18 +128,35 @@ with sync_playwright() as playwright:
     # should never be re-fetched over the newly confirmed response.
     page.route("**/api/answer", lambda route: route.abort(), times=1)
     page.locator(".option").nth(2).click()
+    expect(page.get_by_role("button", name="Retry save")).to_be_visible()
+    expect(page.get_by_role("button", name="Save and next")).to_be_disabled()
+    expect(page.get_by_role("button", name="Submit session")).to_be_disabled()
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    page.get_by_role("button", name="Leave with last saved answers").click()
+    page.keyboard.press("ArrowRight")
+    page.get_by_role("link", name="Analytics", exact=True).click()
+    expect(page.get_by_role("button", name="Retry save")).to_be_visible()
+    expect(page.get_by_text("QUESTION 1 OF 100", exact=False)).to_be_visible()
     page.get_by_role("button", name="Retry save").click()
     expect(page.locator(".option").nth(2)).to_have_attribute("aria-pressed", "true")
     expect(page.get_by_text("Saved", exact=True)).to_be_visible()
     assert len(restores) == 0
+    # Losing only the acknowledgement is different from a failed request.
+    # Recover the change from the server without applying it again.
+    def miss_confirmation(route):
+        assert route.fetch().status == 200
+        route.abort()
+
+    page.route("**/api/answer", miss_confirmation, times=1)
     page.get_by_role("button", name="Mark for review").click()
+    page.get_by_role("button", name="Reload saved answers").click()
     expect(page.get_by_role("button", name="Marked for review")).to_be_visible()
     page.get_by_role("button", name="Save and next").click()
     expect(page.get_by_text("QUESTION 2 OF 100", exact=False)).to_be_visible()
     page.reload()
     expect(page.get_by_text("QUESTION 2 OF 100", exact=False)).to_be_visible()
     expect(page.get_by_role("button", name="Question 1, Marked")).to_be_visible()
-    assert len(restores) == 1
+    assert len(restores) == 2
     page.get_by_role("button", name="Previous", exact=True).click()
     expect(page.locator(".option").nth(2)).to_have_attribute("aria-pressed", "true")
     expect(page.locator(".timer")).to_contain_text(re.compile(r"(119|120):\d\d"))
